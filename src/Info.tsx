@@ -88,7 +88,7 @@ export default function Info({ onClose }: Props) {
           Met de automatische backup maakt de app elke dag vanzelf een backup als er iets is veranderd, op je
           telefoon of in je eigen Google Drive.
           De app telt anoniem hoe vaak hij wordt geopend en welke overzichten worden bekeken; wat je invult, wordt
-          daarbij nooit verstuurd.
+          daarbij nooit verstuurd. Lees meer in de <a href="./privacy.html">privacyverklaring</a>.
         </p>
       </section>
 
