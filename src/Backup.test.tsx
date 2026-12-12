@@ -110,6 +110,8 @@ describe('AC14: backupmap kiezen', () => {
     expect(screen.getByTestId('backupmap')).toHaveTextContent('Nog geen map gekozen')
     await user.click(screen.getByRole('button', { name: 'Map kiezen' }))
     expect(screen.getByTestId('backupmap')).toHaveTextContent('Map: Woon-werkvervoer')
+    // Een eigen id, zodat de kiezer niet de laatst gebruikte map van Lijstjes (zelfde adres) opent.
+    expect(win.showDirectoryPicker).toHaveBeenCalledWith({ id: 'woonwerk-backupmap', mode: 'readwrite' })
     unmount()
 
     render(<App />)
