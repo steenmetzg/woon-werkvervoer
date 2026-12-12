@@ -526,6 +526,15 @@ h1.wrap {
   margin: 0;
 }
 
+/* Een fout bij de automatische backup (F42): rode streep en titel. */
+.new-version.error {
+  border-left-color: #b42318;
+}
+
+.new-version.error strong {
+  color: #b42318;
+}
+
 .new-version .new-version-close {
   flex-shrink: 0;
   width: 32px;

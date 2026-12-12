@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type TouchEvent } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
 import { Check, ChevronLeft, ChevronRight, Clock, Info as InfoIcon, Mic, PenLine, Settings as SettingsIcon, Share, Undo2, X } from 'lucide-react'
 import { dateKey, longLabel, mondayOf, shortLabel, addDays, weekLabel, workdays } from './dates'
 import BadgeIcon from './BadgeIcon'
@@ -23,6 +23,7 @@ import { isDeclaredMode, loadDeclared, saveDeclared, type Declared } from './dec
 import { useInstallPrompt } from './installPrompt'
 import Info from './Info'
 import NewVersion from './NewVersion'
+import { useAutoBackup, type AutoMelding } from './autoBackup'
 import { markVersionSeen, versionToAnnounce } from './newVersion'
 import { overviewTelling, tel } from './meten'
 import Overview from './Overview'
@@ -105,6 +106,13 @@ export default function App() {
   const [trips, setTrips] = useState<Trips>(loadTrips)
   const [editingTrip, setEditingTrip] = useState<string | null>(null)
   const installPrompt = useInstallPrompt()
+  // Automatische backup (F42), met een melding op het weekscherm als dat nodig is.
+  const [autoMelding, setAutoMelding] = useState<AutoMelding | null>(null)
+  const backupGegevens = useMemo(
+    () => ({ registrations, declared, hours, rubrieken, trips }),
+    [registrations, declared, hours, rubrieken, trips],
+  )
+  const autoBackup = useAutoBackup(backupGegevens, useCallback((m: AutoMelding) => setAutoMelding(m), []))
   // Melding na het bijwerken van de app (F41). Bij de eerste keer openen is er niets te melden.
   const [newVersion, setNewVersion] = useState(() => versionToAnnounce(__APP_VERSION__))
   // Op een iPhone of iPad: de uitleg na "Hoe?" (F18).
@@ -515,6 +523,7 @@ export default function App() {
   if (screen === 'settings') {
     return (
       <Settings
+        autoBackup={autoBackup}
         registrations={registrations}
         enabledModes={enabledModes}
         onChangeEnabledModes={setEnabledModes}
@@ -733,6 +742,22 @@ export default function App() {
           </section>
         )}
         {newVersion && <NewVersion version={newVersion} onClose={() => setNewVersion(null)} />}
+        {autoMelding && (
+          <section className={autoMelding.kind === 'error' ? 'new-version error' : 'new-version'} aria-label="Automatische backup">
+            <div>
+              <strong>Automatische backup</strong>
+              <p>{autoMelding.text}</p>
+            </div>
+            <button
+              type="button"
+              className="new-version-close"
+              aria-label="Melding automatische backup sluiten"
+              onClick={() => setAutoMelding(null)}
+            >
+              <X size={18} strokeWidth={1.75} aria-hidden />
+            </button>
+          </section>
+        )}
         {reminders.map(({ mode, title, text }) => (
           <button key={mode} type="button" className="reminder" onClick={() => setScreen(mode)}>
             <BadgeIcon Icon={MODE_INFO[mode].Icon} />

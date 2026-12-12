@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowLeft, Clock, ClockPlus, Download, FolderOpen, Mic, Plus, RotateCcw, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, CircleOff, Clock, ClockPlus, CloudUpload, Download, FolderOpen, Mic, Plus, RotateCcw, Smartphone, Trash2, Upload } from 'lucide-react'
+import { laatsteTekst, type AutoBackup, type AutoSoort } from './autoBackup'
+import { driveMap } from './drive'
 import { backupFileName, createBackup, parseBackup } from './backup'
 import Amount from './Amount'
 import ConfirmDialog from './ConfirmDialog'
@@ -36,6 +38,7 @@ import { MODES, type Mode, type Registrations } from './storage'
 import type { Trips } from './trips'
 
 interface Props {
+  autoBackup: AutoBackup
   registrations: Registrations
   declared: Declared
   enabledModes: Mode[]
@@ -143,7 +146,14 @@ function RubriekRow({
   )
 }
 
+const AUTO_KEUZES: { soort: AutoSoort | null; label: string; Icon: typeof CircleOff }[] = [
+  { soort: null, label: 'Uit', Icon: CircleOff },
+  { soort: 'drive', label: 'Google Drive', Icon: CloudUpload },
+  { soort: 'telefoon', label: 'Telefoon', Icon: Smartphone },
+]
+
 export default function Settings({
+  autoBackup,
   registrations,
   declared,
   enabledModes,
@@ -168,6 +178,8 @@ export default function Settings({
   const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(null)
   const [message, setMessage] = useState<Message | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
+  const [autoMessage, setAutoMessage] = useState<Message | null>(null)
+  const [autoBezig, setAutoBezig] = useState(false)
   const [askAgain, setAskAgain] = useState(() => (isInstalledApp() ? null : askAgainFrom(new Date())))
   const [installMessage, setInstallMessage] = useState<string | null>(null)
 
@@ -291,6 +303,17 @@ export default function Settings({
       await restoreFrom(await pickFileInFolder(folder))
     } catch (error) {
       if (!isAbortError(error)) setMessage({ kind: 'error', text: 'Het bestand kan niet worden geopend.' })
+    }
+  }
+
+  async function kiesAuto(soort: AutoSoort | null) {
+    if (autoBezig || (autoBackup.staat.soort ?? null) === soort) return
+    setAutoBezig(true)
+    setAutoMessage(null)
+    try {
+      setAutoMessage(await autoBackup.kies(soort))
+    } finally {
+      setAutoBezig(false)
     }
   }
 
@@ -472,6 +495,45 @@ export default function Settings({
         {message && (
           <p className={message.kind === 'error' ? 'message error' : 'message'} role="status">
             {message.text}
+          </p>
+        )}
+      </section>
+
+      <section className="setting">
+        <h2>Automatische backup</h2>
+        <div className="modes" role="group" aria-label="Automatische backup">
+          {AUTO_KEUZES.map(({ soort, label, Icon }) => {
+            const on = (autoBackup.staat.soort ?? null) === soort
+            return (
+              <button
+                key={label}
+                type="button"
+                className={on ? 'mode selected' : 'mode'}
+                aria-pressed={on}
+                disabled={autoBezig}
+                onClick={() => void kiesAuto(soort)}
+              >
+                <Icon size={20} strokeWidth={1.75} aria-hidden />
+                <span>{label}</span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="muted" data-testid="autobackup-uitleg">
+          {autoBackup.staat.soort === 'drive'
+            ? `Elke dag dat er iets veranderd is, maakt WoonWerk vanzelf een backup in de map "${driveMap()}" in je Google Drive. De nieuwste 7 blijven bewaard.`
+            : autoBackup.staat.soort === 'telefoon'
+              ? 'Elke dag dat er iets veranderd is, maakt WoonWerk vanzelf een backup in de backupmap, of in Downloads als er geen map is.'
+              : 'WoonWerk maakt geen automatische backup. Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.'}
+        </p>
+        {autoBackup.staat.soort && laatsteTekst(autoBackup.staat) && (
+          <p className="muted" data-testid="laatste-backup">
+            Laatste automatische backup: {laatsteTekst(autoBackup.staat)}
+          </p>
+        )}
+        {autoMessage && (
+          <p className={autoMessage.kind === 'error' ? 'message error' : 'message'} role="status">
+            {autoMessage.text}
           </p>
         )}
       </section>
