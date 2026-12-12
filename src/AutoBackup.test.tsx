@@ -176,12 +176,11 @@ describe('AC79: automatische backup naar Google Drive', () => {
     expect(await screen.findByText(/De eerste backup staat in de map "WoonWerk backups" in je Google Drive/)).toBeVisible()
     expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-woonwerk.json'])
     expect(screen.getByRole('button', { name: 'Google Drive' })).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByTestId('autobackup-uitleg')).toHaveTextContent(
-      'Elke dag dat er iets veranderd is, maakt WoonWerk vanzelf een backup in de map "WoonWerk backups" in je Google Drive. De nieuwste 7 blijven bewaard.',
+    expect(screen.getByTestId('autobackup')).toHaveTextContent(
+      'Elke dag maakt WoonWerk vanzelf een backup in de map "WoonWerk backups" in je Google Drive. De laatste 7 backups blijven bewaard. Laatste backup: vandaag om 08:30 in Google Drive.',
     )
-    expect(screen.getByTestId('laatste-backup')).toHaveTextContent(
-      'Laatste automatische backup: vandaag om 08:30 in Google Drive',
-    )
+    // Met Google Drive is er geen backupmap nodig.
+    expect(screen.queryByRole('button', { name: 'Map kiezen' })).toBeNull()
     expect(loadAuto()).toMatchObject({ soort: 'drive', waar: 'drive', map: 'map1', inhoud: huidigeInhoud() })
   })
 
@@ -230,7 +229,7 @@ describe('AC79: automatische backup naar Google Drive', () => {
     expect(melding).toHaveTextContent('De automatische backup in Google Drive is niet gelukt.')
     await user.click(document.body)
     expect(gis.vragen).toHaveLength(1)
-    await user.click(within(melding).getByRole('button', { name: 'Melding automatische backup sluiten' }))
+    await user.click(within(melding).getByRole('button', { name: 'Melding sluiten' }))
     expect(screen.queryByRole('region', { name: 'Automatische backup' })).toBeNull()
   })
 
@@ -246,6 +245,38 @@ describe('AC79: automatische backup naar Google Drive', () => {
     expect(gis.ingetrokken).toEqual(['drive-token'])
     expect(loadAuto().soort).toBeUndefined()
     expect(localStorage.getItem(DRIVE_TOKEN_KEY)).toBeNull()
+  })
+})
+
+describe('AC79: Nu backup maken met Google Drive', () => {
+  it('zet de backup met de tijd erbij in de map in Drive', async () => {
+    const drive = fakeDrive()
+    zetAuto({ soort: 'drive', laatste: new Date().toISOString(), map: 'map1', inhoud: huidigeInhoud() })
+    geldigToken()
+    const user = userEvent.setup()
+    render(<App />)
+    await openSettings(user)
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
+    expect(
+      await screen.findByText(
+        'Backup opgeslagen als 2026-12-09-0830-woonwerk.json in de map "WoonWerk backups" in je Google Drive.',
+      ),
+    ).toBeVisible()
+    expect(drive.files.map((f) => f.name)).toEqual(['2026-12-09-0830-woonwerk.json'])
+    expect(screen.getByTestId('autobackup')).toHaveTextContent('Laatste backup: vandaag om 08:30 in Google Drive.')
+  })
+
+  it('Laatste backup is de nieuwste, automatisch of zelf gemaakt', () => {
+    const now = new Date(2026, 11, 9, 12, 0)
+    const s = {
+      laatste: new Date(2026, 11, 9, 8, 30).toISOString(),
+      waar: 'drive',
+      zelf: { tijd: new Date(2026, 11, 9, 11, 16).toISOString(), waar: 'drive' },
+    }
+    expect(laatsteTekst(s, now)).toBe('vandaag om 11:16 in Google Drive')
+    expect(laatsteTekst({ ...s, zelf: { tijd: new Date(2026, 11, 8, 9).toISOString(), waar: 'Downloads' } }, now)).toBe(
+      'vandaag om 08:30 in Google Drive',
+    )
   })
 })
 
@@ -280,6 +311,8 @@ describe('AC80: automatische backup op de telefoon', () => {
   it('aanzetten maakt meteen een backup en toont waar die staat', async () => {
     const folder = fakeFolder('Backups')
     folderMemory.handle = folder.handle
+    // Deze browser kan een map onthouden.
+    vi.stubGlobal('showDirectoryPicker', vi.fn())
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)
@@ -290,8 +323,11 @@ describe('AC80: automatische backup op de telefoon', () => {
       ),
     ).toBeVisible()
     expect(Object.keys(folder.files)).toEqual(['2026-12-09-woonwerk.json'])
-    expect(screen.getByTestId('laatste-backup')).toHaveTextContent(
-      'Laatste automatische backup: vandaag om 08:30 in de map "Backups"',
+    expect(screen.getByTestId('autobackup')).toHaveTextContent(
+      'Elke dag maakt WoonWerk vanzelf een backup in de backupmap "Backups" (hieronder). Lukt dat niet, dan gaat hij naar Downloads. Laatste backup: vandaag om 08:30 in de map "Backups".',
+    )
+    expect(screen.getByTestId('backupmap')).toHaveTextContent(
+      'Map: Backups. Hier staan je automatische backups en de backups die je zelf maakt.',
     )
   })
 })
@@ -309,6 +345,9 @@ describe('AC81: alleen een backup als er iets veranderd is', () => {
     expect(drive.fetchMock).not.toHaveBeenCalled()
     expect(gis.vragen).toEqual([])
     expect(loadAuto().laatste).toBe(gisteren)
+    await openSettings(user)
+    expect(screen.getByTestId('autobackup')).toHaveTextContent('Laatste backup: gisteren om 09:00 in Google Drive.')
+    await user.click(screen.getByRole('button', { name: 'Terug' }))
 
     // Eén verandering: woensdag op Fiets.
     await user.click(within(screen.getByRole('group', { name: /Vervoer op woensdag/ })).getByRole('button', { name: 'Fiets' }))
@@ -320,6 +359,15 @@ describe('AC81: alleen een backup als er iets veranderd is', () => {
 })
 
 describe('AC82: zonder automatische backup gebeurt er niets', () => {
+  it('toont de tekst van Uit en de backupmap', async () => {
+    const user = userEvent.setup()
+    render(<App />)
+    await openSettings(user)
+    expect(screen.getByTestId('autobackup')).toHaveTextContent(
+      'WoonWerk maakt geen automatische backup. Je moet zelf een backup maken met Nu backup maken (hieronder). Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.',
+    )
+  })
+
   it('maakt geen backup en vraagt Google niets', async () => {
     const drive = fakeDrive()
     const user = userEvent.setup()

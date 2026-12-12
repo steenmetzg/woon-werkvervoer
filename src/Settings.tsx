@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowLeft, CircleOff, Clock, ClockPlus, CloudUpload, Download, FolderOpen, Mic, Plus, RotateCcw, Smartphone, Trash2, Upload } from 'lucide-react'
+import { ArrowLeft, CircleOff, Clock, ClockPlus, Cloud, Download, FolderOpen, Mic, Plus, RotateCcw, Smartphone, Trash2, Upload, X } from 'lucide-react'
 import { laatsteTekst, type AutoBackup, type AutoSoort } from './autoBackup'
-import { driveMap } from './drive'
+import { BEWAAR, driveMap } from './drive'
 import { backupFileName, createBackup, parseBackup } from './backup'
 import Amount from './Amount'
 import ConfirmDialog from './ConfirmDialog'
@@ -13,6 +13,7 @@ import {
   ensureWriteAccess,
   isAbortError,
   pickFileInFolder,
+  withTimeout,
   writeFileToFolder,
 } from './files'
 import type { Declared } from './declared'
@@ -146,11 +147,20 @@ function RubriekRow({
   )
 }
 
-const AUTO_KEUZES: { soort: AutoSoort | null; label: string; Icon: typeof CircleOff }[] = [
-  { soort: null, label: 'Uit', Icon: CircleOff },
-  { soort: 'drive', label: 'Google Drive', Icon: CloudUpload },
-  { soort: 'telefoon', label: 'Telefoon', Icon: Smartphone },
-]
+/** Zo lang wachten we op de map voordat de backup naar Downloads gaat. */
+const FOLDER_TIMEOUT_MS = 5000
+
+/** Een melding in de instellingen: wit met de blauwe streep links (rood bij een fout) en een kruisje. */
+function Melding({ message, onClose }: { message: Message; onClose: () => void }) {
+  return (
+    <section className={message.kind === 'error' ? 'voice error setting-melding' : 'voice setting-melding'}>
+      <p role="status">{message.text}</p>
+      <button type="button" className="voice-close" aria-label="Melding sluiten" onClick={onClose}>
+        <X size={18} strokeWidth={1.75} aria-hidden />
+      </button>
+    </section>
+  )
+}
 
 export default function Settings({
   autoBackup,
@@ -250,25 +260,48 @@ export default function Settings({
   }
 
   async function handleBackup() {
+    // Met de automatische backup in Google Drive gaat ook deze backup daarheen (F42).
+    if (autoBackup.staat.soort === 'drive') {
+      setMessage({ kind: 'ok', text: 'Backup maken…' })
+      setMessage(await autoBackup.nuNaarDrive())
+      return
+    }
     const now = new Date()
     const name = backupFileName(now)
     const text = createBackup(registrations, declared, { uren: hours, rubrieken }, trips, now)
+    const count = contentCount(registrations, hours)
     if (folder) {
+      setMessage({ kind: 'ok', text: 'Backup maken…' })
+      // Lukt opslaan in de map niet, of antwoordt de telefoon niet, dan gaat de backup naar Downloads (F11).
+      let saved: boolean | null
       try {
-        if (!(await ensureWriteAccess(folder))) {
-          setMessage({ kind: 'error', text: `Geen toestemming voor de map "${folder.name}". Probeer het opnieuw.` })
-          return
-        }
-        await writeFileToFolder(folder, name, text)
-        setMessage({ kind: 'ok', text: `Backup van ${contentCount(registrations, hours)} opgeslagen als ${name} in de map "${folder.name}".` })
-        return
+        saved = await withTimeout(
+          (async () => {
+            if (!(await ensureWriteAccess(folder))) return false
+            await writeFileToFolder(folder, name, text)
+            return true
+          })(),
+          FOLDER_TIMEOUT_MS,
+        )
       } catch {
-        setMessage({ kind: 'error', text: `Opslaan in de map "${folder.name}" is mislukt. Kies de map opnieuw.` })
+        saved = false
+      }
+      if (saved) {
+        autoBackup.zelfGemaakt(folder.name)
+        setMessage({ kind: 'ok', text: `Backup van ${count} opgeslagen als ${name} in de map "${folder.name}".` })
         return
       }
+      downloadFile(name, text)
+      autoBackup.zelfGemaakt('Downloads')
+      setMessage({
+        kind: 'error',
+        text: `Opslaan in de map "${folder.name}" lukte niet. De backup van ${count} staat als ${name} in Downloads. Kies de map opnieuw met Map kiezen.`,
+      })
+      return
     }
     downloadFile(name, text)
-    setMessage({ kind: 'ok', text: `Backup van ${contentCount(registrations, hours)} opgeslagen als ${name} in Downloads.` })
+    autoBackup.zelfGemaakt('Downloads')
+    setMessage({ kind: 'ok', text: `Backup van ${count} opgeslagen als ${name} in Downloads.` })
   }
 
   async function restoreFrom(file: File) {
@@ -309,13 +342,30 @@ export default function Settings({
   async function kiesAuto(soort: AutoSoort | null) {
     if (autoBezig || (autoBackup.staat.soort ?? null) === soort) return
     setAutoBezig(true)
-    setAutoMessage(null)
+    setAutoMessage(soort ? { kind: 'ok', text: 'Backup maken…' } : null)
     try {
       setAutoMessage(await autoBackup.kies(soort))
     } finally {
       setAutoBezig(false)
     }
   }
+
+  const autoSoort = autoBackup.staat.soort
+  const laatste = autoSoort ? laatsteTekst(autoBackup.staat) : null
+  const autoUitleg =
+    autoSoort === 'drive'
+      ? `Elke dag maakt WoonWerk vanzelf een backup in de map "${driveMap()}" in je Google Drive. De laatste ${BEWAAR} backups blijven bewaard.`
+      : autoSoort === 'telefoon'
+        ? folder
+          ? `Elke dag maakt WoonWerk vanzelf een backup in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaat hij naar Downloads.`
+          : 'Elke dag maakt WoonWerk vanzelf een backup in Downloads, want er is nog geen backupmap gekozen (hieronder).'
+        : 'WoonWerk maakt geen automatische backup. Je moet zelf een backup maken met Nu backup maken (hieronder). Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.'
+  // De backupmap is voor Nu backup maken, en met Telefoon ook voor de automatische backups (F10, F42).
+  const mapUitleg = folder
+    ? autoSoort === 'telefoon'
+      ? `Map: ${folder.name}. Hier staan je automatische backups en de backups die je zelf maakt.`
+      : `Map: ${folder.name}. Hier staan de backups die je zelf maakt.`
+    : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'
 
   function handleShowInstallQuestion() {
     forgetLater()
@@ -417,11 +467,7 @@ export default function Settings({
                 }}
               />
             )}
-            {rubriekMessage && (
-              <p className={rubriekMessage.kind === 'error' ? 'message error' : 'message'} role="status">
-                {rubriekMessage.text}
-              </p>
-            )}
+            {rubriekMessage && <Melding message={rubriekMessage} onClose={() => setRubriekMessage(null)} />}
           </>
         )}
       </section>
@@ -444,31 +490,64 @@ export default function Settings({
         </section>
       )}
 
-      <section className="setting">
-        <h2>Backupmap</h2>
-        {canChooseFolder() ? (
-          <>
-            <p className="muted" data-testid="backupmap">
-              {folder ? `Map: ${folder.name}` : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'}
-            </p>
-            <button type="button" className="wide-button" onClick={handleChooseFolder}>
-              <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
-              {folder ? 'Andere map kiezen' : 'Map kiezen'}
-            </button>
-          </>
-        ) : (
-          <p className="muted">
-            Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het bestand.
-          </p>
-        )}
-      </section>
-
-      <section className="setting">
+      <section className="setting backup-onderdeel">
         <h2>Backup</h2>
+        <h3 className="backup-kop">Automatische backup</h3>
+        <div className="modes" role="group" aria-label="Automatische backup">
+          {(
+            [
+              [null, 'Uit', CircleOff],
+              ['drive', 'Google Drive', Cloud],
+              ['telefoon', 'Telefoon', Smartphone],
+            ] as const
+          ).map(([soort, naam, Icon]) => {
+            const gekozen = (autoSoort ?? null) === soort
+            return (
+              <button
+                key={naam}
+                type="button"
+                className={gekozen ? 'mode selected' : 'mode'}
+                aria-pressed={gekozen}
+                disabled={autoBezig}
+                onClick={() => void kiesAuto(soort)}
+              >
+                <Icon size={20} strokeWidth={1.75} aria-hidden />
+                <span>{naam}</span>
+              </button>
+            )
+          })}
+        </div>
+        <p className="muted auto-uitleg" data-testid="autobackup">
+          {autoUitleg}
+          {laatste && ` Laatste backup: ${laatste}.`}
+        </p>
+        {autoMessage && <Melding message={autoMessage} onClose={() => setAutoMessage(null)} />}
+        {/* Met Google Drive is een backupmap niet nodig: ook Nu backup maken gaat naar Drive (F42). */}
+        {autoSoort !== 'drive' && (
+          <>
+            <h3 className="backup-kop">Backupmap</h3>
+            {canChooseFolder() ? (
+              <>
+                <p className="muted" data-testid="backupmap">
+                  {mapUitleg}
+                </p>
+                <button type="button" className="wide-button" onClick={handleChooseFolder}>
+                  <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
+                  {folder ? 'Andere map kiezen' : 'Map kiezen'}
+                </button>
+              </>
+            ) : (
+              <p className="muted">
+                Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het bestand.
+              </p>
+            )}
+          </>
+        )}
+        <h3 className="backup-kop">Zelf een backup maken of terugzetten</h3>
         <div className="backup-buttons">
           <button type="button" className="wide-button" onClick={handleBackup}>
             <Download size={20} strokeWidth={1.75} aria-hidden />
-            Backup maken
+            Nu backup maken
           </button>
           <button type="button" className="wide-button" onClick={handleRestore}>
             <Upload size={20} strokeWidth={1.75} aria-hidden />
@@ -492,50 +571,7 @@ export default function Settings({
             onConfirm={confirmRestore}
           />
         )}
-        {message && (
-          <p className={message.kind === 'error' ? 'message error' : 'message'} role="status">
-            {message.text}
-          </p>
-        )}
-      </section>
-
-      <section className="setting">
-        <h2>Automatische backup</h2>
-        <div className="modes" role="group" aria-label="Automatische backup">
-          {AUTO_KEUZES.map(({ soort, label, Icon }) => {
-            const on = (autoBackup.staat.soort ?? null) === soort
-            return (
-              <button
-                key={label}
-                type="button"
-                className={on ? 'mode selected' : 'mode'}
-                aria-pressed={on}
-                disabled={autoBezig}
-                onClick={() => void kiesAuto(soort)}
-              >
-                <Icon size={20} strokeWidth={1.75} aria-hidden />
-                <span>{label}</span>
-              </button>
-            )
-          })}
-        </div>
-        <p className="muted" data-testid="autobackup-uitleg">
-          {autoBackup.staat.soort === 'drive'
-            ? `Elke dag dat er iets veranderd is, maakt WoonWerk vanzelf een backup in de map "${driveMap()}" in je Google Drive. De nieuwste 7 blijven bewaard.`
-            : autoBackup.staat.soort === 'telefoon'
-              ? 'Elke dag dat er iets veranderd is, maakt WoonWerk vanzelf een backup in de backupmap, of in Downloads als er geen map is.'
-              : 'WoonWerk maakt geen automatische backup. Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.'}
-        </p>
-        {autoBackup.staat.soort && laatsteTekst(autoBackup.staat) && (
-          <p className="muted" data-testid="laatste-backup">
-            Laatste automatische backup: {laatsteTekst(autoBackup.staat)}
-          </p>
-        )}
-        {autoMessage && (
-          <p className={autoMessage.kind === 'error' ? 'message error' : 'message'} role="status">
-            {autoMessage.text}
-          </p>
-        )}
+        {message && <Melding message={message} onClose={() => setMessage(null)} />}
       </section>
 
       {(askAgain || installMessage) && (
