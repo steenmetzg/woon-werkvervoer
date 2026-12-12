@@ -16,4 +16,5 @@ export const RELEASE_TEKSTEN: Record<string, string> = {
     'Je kan nu standaard regels per rubriek instellen. Die regel wordt toegevoegd als je uren via de knop [klokplus] invoert.',
   '1.27.0':
     'Nieuw: automatische backup. Kies in de instellingen Google Drive of Telefoon, dan maakt WoonWerk elke dag vanzelf een backup als er iets is veranderd.',
+  '1.27.1': 'De automatische backup maakt in Google Drive niet meer een tweede map WoonWerk backups aan.',
 }
