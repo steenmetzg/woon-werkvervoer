@@ -743,17 +743,9 @@ export default function App() {
         )}
         {newVersion && <NewVersion version={newVersion} onClose={() => setNewVersion(null)} />}
         {autoMelding && (
-          <section className={autoMelding.kind === 'error' ? 'new-version error' : 'new-version'} aria-label="Automatische backup">
-            <div>
-              <strong>Automatische backup</strong>
-              <p>{autoMelding.text}</p>
-            </div>
-            <button
-              type="button"
-              className="new-version-close"
-              aria-label="Melding automatische backup sluiten"
-              onClick={() => setAutoMelding(null)}
-            >
+          <section className={autoMelding.kind === 'error' ? 'voice error' : 'voice'} aria-label="Automatische backup">
+            <p role="status">{autoMelding.text}</p>
+            <button type="button" className="voice-close" aria-label="Melding sluiten" onClick={() => setAutoMelding(null)}>
               <X size={18} strokeWidth={1.75} aria-hidden />
             </button>
           </section>

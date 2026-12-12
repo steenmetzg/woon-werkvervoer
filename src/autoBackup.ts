@@ -39,6 +39,8 @@ export interface AutoStaat {
   map?: string
   /** Vingerafdruk van de inhoud van de laatste automatische backup: is er sindsdien iets veranderd? */
   inhoud?: string
+  /** De laatste backup die je zelf maakte (Nu backup maken): wanneer en waar. Telt niet als de automatische backup. */
+  zelf?: { tijd: string; waar: string }
 }
 
 export type AutoMelding = { kind: 'ok' | 'error'; text: string }
@@ -109,9 +111,14 @@ function waarTekst(waar: string | undefined): string {
 
 /** "vandaag om 20:15 in Google Drive", "gisteren om 08:05 in Downloads", "7 december om …". */
 export function laatsteTekst(s: AutoStaat, now: Date = new Date()): string | null {
-  if (!s.laatste) return null
-  const d = new Date(s.laatste)
-  if (isNaN(d.getTime())) return null
+  // De nieuwste backup, automatisch of zelf gemaakt.
+  const kandidaten = [
+    s.laatste ? { tijd: s.laatste, waar: s.waar } : null,
+    s.zelf ? { tijd: s.zelf.tijd, waar: s.zelf.waar } : null,
+  ].filter((k): k is { tijd: string; waar: string | undefined } => !!k && !isNaN(new Date(k.tijd).getTime()))
+  if (kandidaten.length === 0) return null
+  const nieuwste = kandidaten.reduce((a, b) => (new Date(b.tijd) >= new Date(a.tijd) ? b : a))
+  const d = new Date(nieuwste.tijd)
   const gisteren = new Date(now)
   gisteren.setDate(now.getDate() - 1)
   const dag =
@@ -121,7 +128,13 @@ export function laatsteTekst(s: AutoStaat, now: Date = new Date()): string | nul
         ? 'gisteren'
         : d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })
   const tijd = d.toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' })
-  return `${dag} om ${tijd} in ${waarTekst(s.waar)}`
+  return `${dag} om ${tijd} in ${waarTekst(nieuwste.waar)}`
+}
+
+/** Een backup die je zelf maakt in Google Drive, met de tijd erbij, zodat hij naast de automatische van die dag staat. */
+export function handBackupNaam(now: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${dateKey(now)}-${pad(now.getHours())}${pad(now.getMinutes())}-woonwerk.json`
 }
 
 /**
@@ -161,6 +174,10 @@ export interface AutoBackup {
   staat: AutoStaat
   /** Automatische backup aan (`drive`, `telefoon`) of uit (`null`); aanroepen direct bij een tik. Maakt meteen een backup. */
   kies: (soort: AutoSoort | null) => Promise<AutoMelding>
+  /** Nu backup maken met Google Drive gekozen: de backup gaat ook naar de map in Drive. Aanroepen direct bij een tik. */
+  nuNaarDrive: () => Promise<AutoMelding>
+  /** Onthoudt een backup die je zelf maakte (`waar`: `Downloads` of de naam van de map), voor "Laatste backup". */
+  zelfGemaakt: (waar: string) => void
 }
 
 /** `onMelding`: een melding op het weekscherm, zoals "De automatische backup staat … in Downloads". */
@@ -315,5 +332,26 @@ export function useAutoBackup(gegevens: BackupGegevens, onMelding: (m: AutoMeldi
     [bewaar],
   )
 
-  return { staat, kies }
+  const nuNaarDrive = useCallback(async (): Promise<AutoMelding> => {
+    const now = new Date()
+    const naam = handBackupNaam(now)
+    const tekst = backupTekst(actueel.current.gegevens, now)
+    try {
+      // Direct bij de tik, anders houdt de browser het venster van Google tegen.
+      const token = loadDriveToken() ?? (await vraagDriveToegang(true))
+      const map = await backupNaarDrive(token, actueel.current.staat.map, naam, tekst)
+      bewaar({ ...actueel.current.staat, map, zelf: { tijd: now.toISOString(), waar: 'drive' } })
+      return { kind: 'ok', text: `Backup opgeslagen als ${naam} in de map "${driveMap()}" in je Google Drive.` }
+    } catch (e) {
+      if (e instanceof GoogleFout && (e.status === 401 || e.status === 403)) vergeetDriveToken()
+      return { kind: 'error', text: 'De backup in Google Drive is niet gelukt. Probeer het opnieuw.' }
+    }
+  }, [bewaar])
+
+  const zelfGemaakt = useCallback(
+    (waar: string) => bewaar({ ...actueel.current.staat, zelf: { tijd: new Date().toISOString(), waar } }),
+    [bewaar],
+  )
+
+  return { staat, kies, nuNaarDrive, zelfGemaakt }
 }

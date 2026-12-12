@@ -129,7 +129,7 @@ describe('AC15: backup maken', () => {
     await user.click(within(screen.getByRole('listitem', { name: 'dinsdag 20 oktober' })).getByRole('button', { name: 'Fiets' }))
     await openSettings(user)
     await waitFor(() => expect(screen.getByTestId('backupmap')).toHaveTextContent('Woon-werkvervoer'))
-    await user.click(screen.getByRole('button', { name: 'Backup maken' }))
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
 
     const written = folder.files['2026-10-20-woonwerk.json']
     expect(JSON.parse(written)).toMatchObject({
@@ -155,7 +155,7 @@ describe('AC15: backup maken', () => {
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)
-    await user.click(screen.getByRole('button', { name: 'Backup maken' }))
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
 
     expect(clicked).toEqual(['2026-10-20-woonwerk.json'])
     expect(JSON.parse(await blobs[0].text()).registraties).toEqual({ '2026-10-19': ['thuis'] })
