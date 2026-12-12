@@ -2,6 +2,8 @@
 // Deze API zit niet in elke browser; zonder de API wordt een backup gedownload
 // en kies je een backup met de gewone bestandskiezer.
 
+// Eigen id voor de kiezer: Lijstjes staat op hetzelfde adres en gebruikt 'backupmap'; met hetzelfde id onthoudt de
+// browser voor beide apps dezelfde laatst gebruikte map (F12).
 type Permission = 'granted' | 'denied' | 'prompt'
 
 interface DirectoryHandleWithPermission extends FileSystemDirectoryHandle {
@@ -33,7 +35,7 @@ export function isAbortError(error: unknown): boolean {
 }
 
 export async function chooseFolder(): Promise<FileSystemDirectoryHandle> {
-  return pickers().showDirectoryPicker!({ id: 'backupmap', mode: 'readwrite' })
+  return pickers().showDirectoryPicker!({ id: 'woonwerk-backupmap', mode: 'readwrite' })
 }
 
 /** Vraagt zo nodig opnieuw toestemming voor de map (de browser kan daar om vragen). */
@@ -65,9 +67,26 @@ export function downloadFile(name: string, text: string) {
 /** Opent de bestandskiezer van de telefoon, beginnend in de backupmap. */
 export async function pickFileInFolder(folder: FileSystemDirectoryHandle | null): Promise<File> {
   const [handle] = await pickers().showOpenFilePicker!({
-    id: 'backupmap',
+    id: 'woonwerk-backupmap',
     ...(folder ? { startIn: folder } : {}),
     types: [{ description: 'Backup van WoonWerk', accept: { 'application/json': ['.json'] } }],
   })
   return handle.getFile()
+}
+
+/** Wacht hoogstens `ms` milliseconden; geeft dan `null` (sommige telefoons antwoorden nooit op de vraag om de map). */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(null), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
 }

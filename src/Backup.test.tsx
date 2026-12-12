@@ -82,7 +82,7 @@ describe('AC40: versienummer onderaan de instellingen', () => {
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)
-    const version = screen.getByText('Versie: 1.26.0')
+    const version = screen.getByText('Versie: 1.27.0')
     expect(version).toHaveClass('version')
     expect(version.closest('main')?.lastElementChild).toBe(version)
   })
@@ -110,6 +110,8 @@ describe('AC14: backupmap kiezen', () => {
     expect(screen.getByTestId('backupmap')).toHaveTextContent('Nog geen map gekozen')
     await user.click(screen.getByRole('button', { name: 'Map kiezen' }))
     expect(screen.getByTestId('backupmap')).toHaveTextContent('Map: Woon-werkvervoer')
+    // Een eigen id, zodat de kiezer niet de laatst gebruikte map van Lijstjes (zelfde adres) opent.
+    expect(win.showDirectoryPicker).toHaveBeenCalledWith({ id: 'woonwerk-backupmap', mode: 'readwrite' })
     unmount()
 
     render(<App />)
@@ -129,7 +131,7 @@ describe('AC15: backup maken', () => {
     await user.click(within(screen.getByRole('listitem', { name: 'dinsdag 20 oktober' })).getByRole('button', { name: 'Fiets' }))
     await openSettings(user)
     await waitFor(() => expect(screen.getByTestId('backupmap')).toHaveTextContent('Woon-werkvervoer'))
-    await user.click(screen.getByRole('button', { name: 'Backup maken' }))
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
 
     const written = folder.files['2026-10-20-woonwerk.json']
     expect(JSON.parse(written)).toMatchObject({
@@ -155,7 +157,7 @@ describe('AC15: backup maken', () => {
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)
-    await user.click(screen.getByRole('button', { name: 'Backup maken' }))
+    await user.click(screen.getByRole('button', { name: 'Nu backup maken' }))
 
     expect(clicked).toEqual(['2026-10-20-woonwerk.json'])
     expect(JSON.parse(await blobs[0].text()).registraties).toEqual({ '2026-10-19': ['thuis'] })
