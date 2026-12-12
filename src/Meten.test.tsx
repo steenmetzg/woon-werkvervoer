@@ -147,7 +147,7 @@ describe('AC71 (F40): de informatiepagina vertelt het, uitzetten kan niet', () =
     await user.click(screen.getByRole('button', { name: 'Informatie' }))
     const sectie = screen.getByRole('heading', { name: 'Je gegevens en backups' }).parentElement!
     expect(sectie).toHaveTextContent(
-      'De app telt anoniem hoe vaak hij wordt geopend en welke overzichten worden bekeken; wat je invult, wordt nooit verstuurd.',
+      'De app telt anoniem hoe vaak hij wordt geopend en welke overzichten worden bekeken; wat je invult, wordt daarbij nooit verstuurd.',
     )
   })
 

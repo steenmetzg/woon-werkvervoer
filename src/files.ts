@@ -71,3 +71,20 @@ export async function pickFileInFolder(folder: FileSystemDirectoryHandle | null)
   })
   return handle.getFile()
 }
+
+/** Wacht hoogstens `ms` milliseconden; geeft dan `null` (sommige telefoons antwoorden nooit op de vraag om de map). */
+export function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T | null> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => resolve(null), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (error) => {
+        clearTimeout(timer)
+        reject(error)
+      },
+    )
+  })
+}
