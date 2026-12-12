@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f5f6f8" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <title>WoonWerk privacy</title>
+    <style>
+    :root {
+      --bg: #f5f6f8; --surface: #ffffff; --text: #1f2328; --muted: #6b7280; --line: #e5e7eb;
+      --accent: #1d4ed8; --accent-soft: #eff4ff; --shadow: 0 1px 1.5px rgba(16, 24, 40, 0.12);
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+      font-size: 16px; line-height: 1.5; color: var(--text); background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); }
+    main { max-width: 680px; margin: 0 auto; padding: 24px 16px 48px; }
+    header.top { display: flex; align-items: center; gap: 14px; margin-bottom: 8px; }
+    header.top img { width: 56px; height: 56px; border-radius: 14px; box-shadow: var(--shadow); }
+    h1 { font-size: 1.75rem; margin: 0; line-height: 1.2; }
+    .tagline { margin: 2px 0 0; color: var(--muted); }
+    nav.lang { margin: 16px 0 8px; font-size: 0.9rem; color: var(--muted); }
+    section { background: var(--surface); border-radius: 12px; box-shadow: var(--shadow); padding: 16px 18px; margin: 12px 0; }
+    h2 { font-size: 1.1rem; margin: 0 0 6px; }
+    h3 { font-size: 1rem; margin: 14px 0 4px; }
+    p, ul { margin: 0 0 8px; }
+    p:last-child, ul:last-child { margin-bottom: 0; }
+    ul { padding-left: 20px; }
+    li { margin: 3px 0; }
+    a { color: var(--accent); }
+    code { font-size: 0.85em; background: var(--accent-soft); padding: 1px 4px; border-radius: 4px; word-break: break-all; }
+    .button { display: inline-block; margin: 12px 0 4px; padding: 10px 18px; border-radius: 10px; background: var(--accent);
+      color: #fff; text-decoration: none; font-weight: 600; box-shadow: 0 1px 3px rgba(29, 78, 216, 0.35); }
+    .divider { margin: 36px 0 8px; border-top: 1px solid var(--line); padding-top: 24px; }
+    footer { margin-top: 28px; font-size: 0.85rem; color: var(--muted); text-align: center; }
+    footer a { color: var(--muted); }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header class="top">
+        <img src="./icon-192.png" alt="" width="56" height="56" />
+        <div>
+          <h1>Privacyverklaring</h1>
+          <p class="tagline">WoonWerk · bijgewerkt op 12 december 2026</p>
+        </div>
+      </header>
+      <nav class="lang"><a href="#english">English below</a> · <a href="./">WoonWerk openen</a></nav>
+
+      <section>
+        <h2>Kort gezegd</h2>
+        <ul>
+          <li>Wat je in WoonWerk invult, staat alleen op je eigen telefoon. WoonWerk heeft geen server en geen
+            accounts.</li>
+          <li>Zet je de <strong>automatische backup naar Google Drive</strong> aan, dan gaat een backup van je gegevens
+            rechtstreeks van je telefoon naar je eigen Google Drive. Niemand anders krijgt hem.</li>
+          <li>WoonWerk telt anoniem hoe vaak de app wordt geopend en geïnstalleerd en welke overzichten worden bekeken,
+            zonder cookies en zonder wat je invult.</li>
+        </ul>
+      </section>
+
+      <section>
+        <h2>Op je telefoon</h2>
+        <p>
+          Je dagen (thuis, trein, fiets, auto, vrij), uren, rubrieken, ritomschrijvingen en instellingen bewaart WoonWerk
+          in de opslag van je browser op je telefoon. Ze worden niet verstuurd. Maak je een backup, dan is dat een
+          bestand dat je zelf bewaart op een plek die jij kiest. Verwijder je de app of de gegevens van de website, dan
+          zijn je gegevens weg.
+        </p>
+      </section>
+
+      <section>
+        <h2>Automatische backup in Google Drive</h2>
+        <p>
+          Dit gebeurt alleen als je in Instellingen en backup bij <strong>Automatische backup</strong> kiest voor
+          <strong>Google Drive</strong> en Google toestemming geeft. WoonWerk vraagt dan om dit recht:
+        </p>
+        <ul>
+          <li><code>https://www.googleapis.com/auth/drive.file</code>: alleen de bestanden en mappen die WoonWerk zelf
+            in je Google Drive maakt. Je andere bestanden in Google Drive kan WoonWerk niet zien.</li>
+        </ul>
+        <h3>Wat WoonWerk naar Google stuurt</h3>
+        <p>
+          Elke dag, de eerste keer dat je de app opent en als er sinds de vorige backup iets is veranderd, zet WoonWerk
+          een backupbestand met al je gegevens (dezelfde als bij Nu backup maken) in de map <em>WoonWerk backups</em> in
+          je Google Drive. Ook Nu backup maken zet de backup dan in die map.
+        </p>
+        <h3>Wat WoonWerk bij Google leest</h3>
+        <p>
+          Alleen welke backups in die map staan, zodat het de oudste kan weggooien: de laatste 7 blijven bewaard.
+        </p>
+        <h3>Wat WoonWerk bewaart</h3>
+        <p>
+          Op je telefoon onthoudt WoonWerk het nummer van de map in Google Drive en een toegangssleutel van Google die
+          een uur geldig is. WoonWerk krijgt nooit je wachtwoord en bewaart geen sleutel waarmee het langer bij je
+          account kan. Deze gegevens staan niet in de backup.
+        </p>
+        <h3>Wat WoonWerk er niet mee doet</h3>
+        <p>
+          Je gegevens gaan niet naar de maker van WoonWerk of naar een server, en worden niet gedeeld, verkocht of
+          gebruikt voor advertenties of om AI-modellen te trainen. WoonWerk gebruikt Google Drive alleen om je backups
+          te bewaren.
+        </p>
+        <p>
+          Het gebruik en doorgeven van gegevens die WoonWerk van Google-API's ontvangt, voldoet aan het
+          <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data
+          Policy</a>, inclusief de eisen voor beperkt gebruik (Limited Use).
+        </p>
+        <h3>Toegang intrekken</h3>
+        <p>
+          Kies in WoonWerk bij Automatische backup voor <strong>Uit</strong>, of trek de toegang in op
+          <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. De backups in je
+          Drive blijven staan tot je ze zelf weggooit.
+        </p>
+      </section>
+
+      <section>
+        <h2>Inspreken</h2>
+        <p>
+          Spreek je iets in, dan gebruikt WoonWerk de spraakherkenning van je browser (in Chrome die van Google). Je stem
+          gaat dan naar die dienst, niet naar WoonWerk. WoonWerk krijgt alleen de tekst terug en bewaart geen opnames.
+        </p>
+      </section>
+
+      <section>
+        <h2>Anoniem tellen</h2>
+        <p>
+          WoonWerk telt met <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a> hoe vaak de app wordt
+          geopend en geïnstalleerd en welke overzichten worden bekeken. Daarbij gaat alleen de naam van de telling mee
+          (bijvoorbeeld "WoonWerk overzicht Fiets"), zonder cookies en nooit iets van wat je invult. Zoals bij elke
+          website ziet GoatCounter daarbij je IP-adres en het soort browser.
+        </p>
+      </section>
+
+      <section>
+        <h2>Website</h2>
+        <p>
+          WoonWerk staat op GitHub Pages. GitHub kan voor de beveiliging het IP-adres van bezoekers vastleggen; zie de
+          <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">privacyverklaring
+          van GitHub</a>. Het inloggen bij Google gaat via het script van Google (<code>accounts.google.com</code>),
+          alleen als je de automatische backup in Google Drive gebruikt.
+        </p>
+      </section>
+
+      <section>
+        <h2>Wijzigingen en contact</h2>
+        <p>
+          Verandert er iets aan wat WoonWerk met je gegevens doet, dan passen we deze pagina aan en veranderen we de
+          datum bovenaan. Vragen? Laat het weten via
+          <a href="https://github.com/steenmetzg/woon-werkvervoer/issues">GitHub</a>.
+        </p>
+      </section>
+
+      <div class="divider" id="english" lang="en">
+        <h1>Privacy policy (English)</h1>
+        <p class="tagline">WoonWerk · last updated 12 December 2026</p>
+
+        <section>
+          <h2>In short</h2>
+          <ul>
+            <li>Everything you enter in WoonWerk is stored only on your own phone. WoonWerk has no server and no
+              accounts.</li>
+            <li>If you turn on <strong>automatic backup to Google Drive</strong>, a backup of your data goes directly
+              from your phone to your own Google Drive. Nobody else receives it.</li>
+            <li>WoonWerk anonymously counts how often the app is opened and installed and which overviews are viewed,
+              without cookies and without anything you enter.</li>
+          </ul>
+        </section>
+
+        <section>
+          <h2>On your phone</h2>
+          <p>
+            WoonWerk stores your days (home, train, bike, car, day off), hours, categories, trip descriptions and
+            settings in your browser's storage on your phone. They are not sent anywhere. A backup is a file you save
+            yourself, in a place you choose. If you remove the app or the website's data, your data is gone.
+          </p>
+        </section>
+
+        <section>
+          <h2>Automatic backup in Google Drive</h2>
+          <p>
+            This only happens when you choose <strong>Google Drive</strong> under <strong>Automatische backup</strong>
+            (automatic backup) in Instellingen en backup and give Google your permission. WoonWerk then requests this
+            scope:
+          </p>
+          <ul>
+            <li><code>https://www.googleapis.com/auth/drive.file</code>: only the files and folders that WoonWerk
+              itself creates in your Google Drive. WoonWerk cannot see your other files in Google Drive.</li>
+          </ul>
+          <h3>What WoonWerk sends to Google</h3>
+          <p>
+            Once a day, the first time you open the app and only if something changed since the previous backup,
+            WoonWerk puts a backup file with all your data (the same as Nu backup maken) in the folder
+            <em>WoonWerk backups</em> in your Google Drive. Nu backup maken (back up now) then also stores its backup
+            there.
+          </p>
+          <h3>What WoonWerk reads from Google</h3>
+          <p>Only which backups are in that folder, so it can delete the oldest: the latest 7 are kept.</p>
+          <h3>What WoonWerk stores</h3>
+          <p>
+            On your phone, WoonWerk remembers the ID of the folder in Google Drive and a Google access token that is
+            valid for one hour. WoonWerk never receives your password and does not store a refresh token. This data is
+            not included in backups.
+          </p>
+          <h3>What WoonWerk does not do</h3>
+          <p>
+            Your data is not sent to the developer of WoonWerk or to any server, and is not shared, sold, used for
+            advertising or used to train AI models. WoonWerk uses Google Drive only to store your backups.
+          </p>
+          <p>
+            WoonWerk's use and transfer to any other app of information received from Google APIs will adhere to the
+            <a href="https://developers.google.com/terms/api-services-user-data-policy">Google API Services User Data
+            Policy</a>, including the Limited Use requirements.
+          </p>
+          <h3>Revoking access</h3>
+          <p>
+            Choose <strong>Uit</strong> (off) under Automatische backup in WoonWerk, or revoke access at
+            <a href="https://myaccount.google.com/connections">myaccount.google.com/connections</a>. The backups in
+            your Drive stay there until you delete them yourself.
+          </p>
+        </section>
+
+        <section>
+          <h2>Speech input</h2>
+          <p>
+            When you speak, WoonWerk uses the speech recognition of your browser (in Chrome, Google's). Your voice goes
+            to that service, not to WoonWerk. WoonWerk only receives the text and keeps no recordings.
+          </p>
+        </section>
+
+        <section>
+          <h2>Anonymous counting</h2>
+          <p>
+            WoonWerk uses <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a> to count how often the app
+            is opened and installed and which overviews are viewed. Only the name of the count (for example "WoonWerk
+            overzicht Fiets") is sent, without cookies and never anything you enter. As with any website, GoatCounter
+            sees your IP address and browser type.
+          </p>
+        </section>
+
+        <section>
+          <h2>Website</h2>
+          <p>
+            WoonWerk is hosted on GitHub Pages. GitHub may log visitors' IP addresses for security; see the
+            <a href="https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement">GitHub
+            privacy statement</a>. Google sign-in uses Google's script (<code>accounts.google.com</code>), only when
+            you use the automatic backup in Google Drive.
+          </p>
+        </section>
+
+        <section>
+          <h2>Changes and contact</h2>
+          <p>
+            If anything changes in how WoonWerk handles your data, this page will be updated along with the date at the
+            top. Questions? Please use <a href="https://github.com/steenmetzg/woon-werkvervoer/issues">GitHub</a>.
+          </p>
+        </section>
+      </div>
+
+      <footer>
+        <a href="./">WoonWerk openen</a>
+      </footer>
+    </main>
+  </body>
+</html>
