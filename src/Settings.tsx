@@ -333,7 +333,8 @@ export default function Settings({
       return
     }
     try {
-      await restoreFrom(await pickFileInFolder(folder))
+      // Met Google Drive begint de kiezer niet in de backupmap; daar kies je zelf Drive (F42).
+      await restoreFrom(await pickFileInFolder(autoBackup.staat.soort === 'drive' ? null : folder))
     } catch (error) {
       if (!isAbortError(error)) setMessage({ kind: 'error', text: 'Het bestand kan niet worden geopend.' })
     }
