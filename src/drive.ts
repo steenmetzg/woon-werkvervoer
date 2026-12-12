@@ -9,7 +9,7 @@ import { isTestVersion } from './testVersion'
  * Het Client-ID van het Google Cloud-project WoonWerk (een webclient met als JavaScript-bron
  * https://steenmetzg.github.io). Dit ID is niet geheim. Leeg: Google Drive is nog niet ingesteld.
  */
-const CLIENT_ID = ''
+const CLIENT_ID = '234894331201-ca2h0etf17uq6oilnemmtu34vbe1m6kk.apps.googleusercontent.com'
 
 export function googleClientId(): string {
   // In een test kan VITE_GOOGLE_CLIENT_ID het vervangen.
