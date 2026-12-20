@@ -1,6 +1,8 @@
-import { dateKey } from './dates'
+import type { BackupConfig, GelezenBackup } from 'pwa-basis'
 import { parseDeclared, type Declared } from './declared'
-import { parseHours, parseRubrieken, type Hours, type Rubriek } from './hours'
+import { lineCount, parseHours, parseRubrieken, type Hours, type Rubriek } from './hours'
+import { voorvoegsel } from './storageKey'
+import { isTestVersion } from './testVersion'
 import { parseRegistrations, type Registrations } from './storage'
 import { parseTrips, type Trips } from './trips'
 
@@ -21,10 +23,6 @@ export interface Backup {
   ritten?: Trips
 }
 
-/** Bijvoorbeeld 2026-10-21-woonwerk.json. Tot en met WoonWerk 1.7 was dat woon-werkvervoer-backup-2026-10-21.json. */
-export function backupFileName(now: Date): string {
-  return `${dateKey(now)}-woonwerk.json`
-}
 
 export function createBackup(
   registrations: Registrations,
@@ -79,5 +77,68 @@ export function parseBackup(text: string): {
     gedeclareerd,
     uren: uren && rubrieken ? { uren, rubrieken } : null,
     ritten: parseTrips(backup.ritten),
+  }
+}
+
+/** Wat er in een backup staat. */
+export interface BackupGegevens {
+  registrations: Registrations
+  declared: Declared
+  hours: Hours
+  rubrieken: Rubriek[]
+  trips: Trips
+}
+
+function dayCount(registrations: Registrations): string {
+  const n = Object.keys(registrations).length
+  return n === 1 ? '1 dag' : `${n} dagen`
+}
+
+/** Bijv. "120 dagen" of "120 dagen en 35 urenregels". */
+export function contentCount(registrations: Registrations, hours: Hours | null): string {
+  const n = hours ? lineCount(hours) : 0
+  if (n === 0) return dayCount(registrations)
+  return `${dayCount(registrations)} en ${n === 1 ? '1 urenregel' : `${n} urenregels`}`
+}
+
+/**
+ * Het Client-ID van het Google Cloud-project WoonWerk (webclient met JavaScript-bron https://steenmetzg.github.io).
+ * Niet geheim: het staat in elke webapp die Google gebruikt. Leeg: Google Drive is niet ingesteld.
+ */
+const CLIENT_ID = '234894331201-ca2h0etf17uq6oilnemmtu34vbe1m6kk.apps.googleusercontent.com'
+
+export function googleClientId(): string {
+  // In een test kan VITE_GOOGLE_CLIENT_ID het vervangen.
+  const env: string | undefined = import.meta.env.VITE_GOOGLE_CLIENT_ID
+  return env ?? CLIENT_ID
+}
+
+/**
+ * Wat pwa-basis nodig heeft voor de backup en de automatische backup (F10, F11, F42): de naam van de app, de
+ * bestandsnaam (2026-12-20-woonwerk.json), de map "WoonWerk backups" in Google Drive en wat er in de backup zit.
+ */
+export function backupConfig(g: BackupGegevens): BackupConfig {
+  return {
+    app: 'WoonWerk',
+    bestand: 'woonwerk',
+    voorvoegsel: voorvoegsel(),
+    test: isTestVersion(),
+    clientId: googleClientId(),
+    maak: (nu) => createBackup(g.registrations, g.declared, { uren: g.hours, rubrieken: g.rubrieken }, g.trips, nu),
+    inhoud: () => contentCount(g.registrations, g.hours),
+  }
+}
+
+/** Leest een backupbestand voor Backup inlezen; `zetTerug` vervangt na bevestiging wat er in de backup staat. */
+export function leesBackup(
+  tekst: string,
+  zetTerug: (b: ReturnType<typeof parseBackup>) => void,
+): GelezenBackup & { metUren: boolean } {
+  const b = parseBackup(tekst)
+  return {
+    gemaakt: b.gemaakt,
+    inhoud: contentCount(b.registraties, b.uren?.uren ?? null),
+    metUren: b.uren !== null,
+    zetTerug: () => zetTerug(b),
   }
 }

@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { teMelden } from 'pwa-basis'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import App from './App'
 import { laatsteVersieKey } from './newVersion'
 import { RELEASE_TEKSTEN } from './releaseTekst'
@@ -8,10 +8,6 @@ import { STORAGE_KEY } from './storage'
 import { zetSleutelsOver } from './storageKey'
 import pkg from '../package.json'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 const VERSIE = pkg.version
 const RELEASE = VERSIE.split('.').slice(0, 2).join('.')

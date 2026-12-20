@@ -4,13 +4,16 @@ import 'pwa-basis/basis.css'
 import './index.css'
 import App from './App.tsx'
 import { startMeten } from './meten'
-import { zetSleutelsOver } from './storageKey'
+import { zetBackupmapOver, zetSleutelsOver } from './storageKey'
 
+// Instellingen van vóór pwa-basis (1.28) één keer overzetten, ook de backupmap, vóór de automatische backup start.
 zetSleutelsOver()
 startMeten()
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <App />
-  </StrictMode>,
+void zetBackupmapOver().then(() =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <App />
+    </StrictMode>,
+  ),
 )

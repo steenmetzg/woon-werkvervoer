@@ -20,11 +20,11 @@ import {
 } from './hours'
 import HoursOverview from './HoursOverview'
 import { isDeclaredMode, loadDeclared, saveDeclared, type Declared } from './declared'
-import { InstallatieVraag, useInstallatieVraag } from 'pwa-basis'
+import { type AutoMelding, InstallatieVraag, useAutoBackup, useInstallatieVraag } from 'pwa-basis'
 import { voorvoegsel } from './storageKey'
 import Info from './Info'
 import NewVersion from './NewVersion'
-import { useAutoBackup, type AutoMelding } from './autoBackup'
+import { backupConfig } from './backup'
 import { markVersionSeen, teMeldenBijOpenen } from './newVersion'
 import { overviewTelling, tel } from './meten'
 import Overview from './Overview'
@@ -113,7 +113,7 @@ export default function App() {
     () => ({ registrations, declared, hours, rubrieken, trips }),
     [registrations, declared, hours, rubrieken, trips],
   )
-  const autoBackup = useAutoBackup(backupGegevens, useCallback((m: AutoMelding) => setAutoMelding(m), []))
+  const autoBackup = useAutoBackup(backupConfig(backupGegevens), useCallback((m: AutoMelding) => setAutoMelding(m), []))
   // Melding na het bijwerken van de app (F41). Bij de eerste keer openen is er niets te melden.
   const [newVersion, setNewVersion] = useState(() => teMeldenBijOpenen(__APP_VERSION__))
   // Spraakbediening (F29, F30).

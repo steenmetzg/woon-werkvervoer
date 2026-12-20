@@ -1,28 +1,21 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { ArrowLeft, CircleOff, Clock, ClockPlus, Cloud, Download, FolderOpen, Plus, RotateCcw, Smartphone, Trash2, Upload, X } from 'lucide-react'
-import { laatsteTekst, type AutoBackup, type AutoSoort } from './autoBackup'
-import { BEWAAR, driveMap } from './drive'
-import { backupFileName, createBackup, parseBackup } from './backup'
+import { useState } from 'react'
+import { ArrowLeft, Clock, ClockPlus, Plus, RotateCcw, Trash2, X } from 'lucide-react'
+import { backupConfig, leesBackup } from './backup'
 import Amount from './Amount'
-import { ConfirmDialog, isGeinstalleerd, SpraakInstelling, vergeetLater, vraagWeerVanaf } from 'pwa-basis'
 import {
-  canChooseFolder,
-  canPickFileInFolder,
-  chooseFolder,
-  downloadFile,
-  ensureWriteAccess,
-  isAbortError,
-  pickFileInFolder,
-  withTimeout,
-  writeFileToFolder,
-} from './files'
+  type AutoBackup,
+  BackupInstellingen,
+  ConfirmDialog,
+  isGeinstalleerd,
+  SpraakInstelling,
+  vergeetLater,
+  vraagWeerVanaf,
+} from 'pwa-basis'
 import type { Declared } from './declared'
-import { loadStoredFolder, storeFolder } from './folderStore'
 import {
   DEFAULT_OMSCHRIJVING,
   DEFAULT_UREN,
   hoursText,
-  lineCount,
   linesWithRubriek,
   MAX_NAAM,
   MAX_OMSCHRIJVING,
@@ -64,18 +57,6 @@ interface Props {
 }
 
 type Message = { kind: 'ok' | 'error'; text: string }
-
-function dayCount(registrations: Registrations): string {
-  const n = Object.keys(registrations).length
-  return n === 1 ? '1 dag' : `${n} dagen`
-}
-
-/** Bijv. "120 dagen" of "120 dagen en 35 urenregels". */
-function contentCount(registrations: Registrations, hours: Hours | null): string {
-  const n = hours ? lineCount(hours) : 0
-  if (n === 0) return dayCount(registrations)
-  return `${dayCount(registrations)} en ${n === 1 ? '1 urenregel' : `${n} urenregels`}`
-}
 
 /**
  * Naam van een rubriek, aan te passen; pas bij het verlaten van het veld wordt de nieuwe naam gecontroleerd.
@@ -147,9 +128,6 @@ function RubriekRow({
   )
 }
 
-/** Zo lang wachten we op de map voordat de backup naar Downloads gaat. */
-const FOLDER_TIMEOUT_MS = 5000
-
 /** Een melding in de instellingen: wit met de blauwe streep links (rood bij een fout) en een kruisje. */
 function Melding({ message, onClose }: { message: Message; onClose: () => void }) {
   return (
@@ -182,26 +160,11 @@ export default function Settings({
 }: Props) {
   const [rubriekMessage, setRubriekMessage] = useState<Message | null>(null)
   // Een rubriek met uren die na bevestiging verwijderd wordt.
-  // Een gekozen backup die na bevestiging wordt ingelezen.
-  const [pendingRestore, setPendingRestore] = useState<{ result: ReturnType<typeof parseBackup>; when: string } | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<{ rubriek: Rubriek; used: number } | null>(null)
-  const [folder, setFolder] = useState<FileSystemDirectoryHandle | null>(null)
-  const [message, setMessage] = useState<Message | null>(null)
-  const fileInput = useRef<HTMLInputElement>(null)
-  const [autoMessage, setAutoMessage] = useState<Message | null>(null)
-  const [autoBezig, setAutoBezig] = useState(false)
+  // Wat Backup inlezen vervangt: een backup van voor WoonWerk 1.17 heeft geen uren, dan blijven die staan.
+  const [vervangt, setVervangt] = useState('al je huidige keuzes en uren')
   const [askAgain, setAskAgain] = useState(() => (isGeinstalleerd() ? null : vraagWeerVanaf(voorvoegsel(), new Date())))
   const [installMessage, setInstallMessage] = useState<string | null>(null)
-
-  useEffect(() => {
-    let active = true
-    loadStoredFolder().then((stored) => {
-      if (active) setFolder(stored)
-    })
-    return () => {
-      active = false
-    }
-  }, [])
 
   function toggleMode(mode: Mode) {
     const on = !enabledModes.includes(mode)
@@ -248,136 +211,10 @@ export default function Settings({
     setRubriekMessage(null)
   }
 
-  async function handleChooseFolder() {
-    try {
-      const chosen = await chooseFolder()
-      await storeFolder(chosen)
-      setFolder(chosen)
-      setMessage({ kind: 'ok', text: `Backups worden opgeslagen in de map "${chosen.name}".` })
-    } catch (error) {
-      if (!isAbortError(error)) setMessage({ kind: 'error', text: 'Deze map kan niet worden gebruikt. Kies een andere map.' })
-    }
-  }
-
-  async function handleBackup() {
-    // Met de automatische backup in Google Drive gaat ook deze backup daarheen (F42).
-    if (autoBackup.staat.soort === 'drive') {
-      setMessage({ kind: 'ok', text: 'Backup maken…' })
-      setMessage(await autoBackup.nuNaarDrive())
-      return
-    }
-    const now = new Date()
-    const name = backupFileName(now)
-    const text = createBackup(registrations, declared, { uren: hours, rubrieken }, trips, now)
-    const count = contentCount(registrations, hours)
-    if (folder) {
-      setMessage({ kind: 'ok', text: 'Backup maken…' })
-      // Lukt opslaan in de map niet, of antwoordt de telefoon niet, dan gaat de backup naar Downloads (F11).
-      let saved: boolean | null
-      try {
-        saved = await withTimeout(
-          (async () => {
-            if (!(await ensureWriteAccess(folder))) return false
-            await writeFileToFolder(folder, name, text)
-            return true
-          })(),
-          FOLDER_TIMEOUT_MS,
-        )
-      } catch {
-        saved = false
-      }
-      if (saved) {
-        autoBackup.zelfGemaakt(folder.name)
-        setMessage({ kind: 'ok', text: `Backup van ${count} opgeslagen als ${name} in de map "${folder.name}".` })
-        return
-      }
-      downloadFile(name, text)
-      autoBackup.zelfGemaakt('Downloads')
-      setMessage({
-        kind: 'error',
-        text: `Opslaan in de map "${folder.name}" lukte niet. De backup van ${count} staat als ${name} in Downloads. Kies de map opnieuw met Map kiezen.`,
-      })
-      return
-    }
-    downloadFile(name, text)
-    autoBackup.zelfGemaakt('Downloads')
-    setMessage({ kind: 'ok', text: `Backup van ${count} opgeslagen als ${name} in Downloads.` })
-  }
-
-  async function restoreFrom(file: File) {
-    let result: ReturnType<typeof parseBackup>
-    try {
-      result = parseBackup(await file.text())
-    } catch (error) {
-      setMessage({ kind: 'error', text: (error as Error).message })
-      return
-    }
-    const when = result.gemaakt
-      ? ` van ${result.gemaakt.toLocaleDateString('nl-NL', { day: 'numeric', month: 'long', year: 'numeric' })}`
-      : ''
-    setMessage(null)
-    setPendingRestore({ result, when })
-  }
-
-  function confirmRestore() {
-    if (!pendingRestore) return
-    const { result } = pendingRestore
-    onRestore(result.registraties, result.gedeclareerd, result.uren, result.ritten)
-    setMessage({ kind: 'ok', text: `Backup ingelezen: ${contentCount(result.registraties, result.uren?.uren ?? null)}.` })
-    setPendingRestore(null)
-  }
-
-  async function handleRestore() {
-    if (!canPickFileInFolder()) {
-      fileInput.current?.click()
-      return
-    }
-    try {
-      // Met Google Drive begint de kiezer niet in de backupmap; daar kies je zelf Drive (F42).
-      await restoreFrom(await pickFileInFolder(autoBackup.staat.soort === 'drive' ? null : folder))
-    } catch (error) {
-      if (!isAbortError(error)) setMessage({ kind: 'error', text: 'Het bestand kan niet worden geopend.' })
-    }
-  }
-
-  async function kiesAuto(soort: AutoSoort | null) {
-    if (autoBezig || (autoBackup.staat.soort ?? null) === soort) return
-    setAutoBezig(true)
-    setAutoMessage(soort ? { kind: 'ok', text: 'Backup maken…' } : null)
-    try {
-      setAutoMessage(await autoBackup.kies(soort))
-    } finally {
-      setAutoBezig(false)
-    }
-  }
-
-  const autoSoort = autoBackup.staat.soort
-  const laatste = autoSoort ? laatsteTekst(autoBackup.staat) : null
-  const autoUitleg =
-    autoSoort === 'drive'
-      ? `Elke dag maakt WoonWerk vanzelf een backup in de map "${driveMap()}" in je Google Drive. De laatste ${BEWAAR} backups blijven bewaard.`
-      : autoSoort === 'telefoon'
-        ? folder
-          ? `Elke dag maakt WoonWerk vanzelf een backup in de backupmap "${folder.name}" (hieronder). Lukt dat niet, dan gaat hij naar Downloads.`
-          : 'Elke dag maakt WoonWerk vanzelf een backup in Downloads, want er is nog geen backupmap gekozen (hieronder).'
-        : 'WoonWerk maakt geen automatische backup. Je moet zelf een backup maken met Nu backup maken (hieronder). Kies Google Drive of Telefoon om elke dag vanzelf een backup te maken.'
-  // De backupmap is voor Nu backup maken, en met Telefoon ook voor de automatische backups (F10, F42).
-  const mapUitleg = folder
-    ? autoSoort === 'telefoon'
-      ? `Map: ${folder.name}. Hier staan je automatische backups en de backups die je zelf maakt.`
-      : `Map: ${folder.name}. Hier staan de backups die je zelf maakt.`
-    : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'
-
   function handleShowInstallQuestion() {
     vergeetLater(voorvoegsel())
     setAskAgain(null)
     setInstallMessage('De vraag om de app op je telefoon te installeren staat onderaan in het startscherm als de app geïnstalleerd kan worden.')
-  }
-
-  function handleFileInput(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    e.target.value = ''
-    if (file) void restoreFrom(file)
   }
 
   return (
@@ -483,86 +320,16 @@ export default function Settings({
 
       <section className="setting backup-onderdeel">
         <h2>Backup</h2>
-        <h3 className="backup-kop">Automatische backup</h3>
-        <div className="modes" role="group" aria-label="Automatische backup">
-          {(
-            [
-              [null, 'Uit', CircleOff],
-              ['drive', 'Google Drive', Cloud],
-              ['telefoon', 'Telefoon', Smartphone],
-            ] as const
-          ).map(([soort, naam, Icon]) => {
-            const gekozen = (autoSoort ?? null) === soort
-            return (
-              <button
-                key={naam}
-                type="button"
-                className={gekozen ? 'mode selected' : 'mode'}
-                aria-pressed={gekozen}
-                disabled={autoBezig}
-                onClick={() => void kiesAuto(soort)}
-              >
-                <Icon size={20} strokeWidth={1.75} aria-hidden />
-                <span>{naam}</span>
-              </button>
-            )
-          })}
-        </div>
-        <p className="muted auto-uitleg" data-testid="autobackup">
-          {autoUitleg}
-          {laatste && ` Laatste backup: ${laatste}.`}
-        </p>
-        {autoMessage && <Melding message={autoMessage} onClose={() => setAutoMessage(null)} />}
-        {/* Met Google Drive is een backupmap niet nodig: ook Nu backup maken gaat naar Drive (F42). */}
-        {autoSoort !== 'drive' && (
-          <>
-            <h3 className="backup-kop">Backupmap</h3>
-            {canChooseFolder() ? (
-              <>
-                <p className="muted" data-testid="backupmap">
-                  {mapUitleg}
-                </p>
-                <button type="button" className="wide-button" onClick={handleChooseFolder}>
-                  <FolderOpen size={20} strokeWidth={1.75} aria-hidden />
-                  {folder ? 'Andere map kiezen' : 'Map kiezen'}
-                </button>
-              </>
-            ) : (
-              <p className="muted">
-                Deze browser kan geen map onthouden. Backups gaan naar Downloads en bij inlezen kies je zelf het bestand.
-              </p>
-            )}
-          </>
-        )}
-        <h3 className="backup-kop">Zelf een backup maken of terugzetten</h3>
-        <div className="backup-buttons">
-          <button type="button" className="wide-button" onClick={handleBackup}>
-            <Download size={20} strokeWidth={1.75} aria-hidden />
-            Nu backup maken
-          </button>
-          <button type="button" className="wide-button" onClick={handleRestore}>
-            <Upload size={20} strokeWidth={1.75} aria-hidden />
-            Backup inlezen
-          </button>
-        </div>
-        <input
-          ref={fileInput}
-          type="file"
-          accept=".json,application/json"
-          aria-label="Backupbestand"
-          hidden
-          onChange={handleFileInput}
+        <BackupInstellingen
+          c={backupConfig({ registrations, declared, hours, rubrieken, trips })}
+          auto={autoBackup}
+          lees={(tekst) => {
+            const gelezen = leesBackup(tekst, (b) => onRestore(b.registraties, b.gedeclareerd, b.uren, b.ritten))
+            setVervangt(gelezen.metUren ? 'al je huidige keuzes en uren' : 'al je huidige keuzes')
+            return gelezen
+          }}
+          vervangt={vervangt}
         />
-        {pendingRestore && (
-          <ConfirmDialog
-            title="Backup inlezen?"
-            text={`Backup${pendingRestore.when} met ${contentCount(pendingRestore.result.registraties, pendingRestore.result.uren?.uren ?? null)} inlezen? Dit vervangt al je huidige keuzes${pendingRestore.result.uren ? ' en uren' : ''}.`}
-            confirmLabel="Inlezen"
-            onCancel={() => setPendingRestore(null)}
-            onConfirm={confirmRestore}
-          />
-        )}
-        {message && <Melding message={message} onClose={() => setMessage(null)} />}
       </section>
 
       {(askAgain || installMessage) && (
