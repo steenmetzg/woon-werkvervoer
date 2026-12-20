@@ -14,8 +14,10 @@ describe('pwa-basis: instellingen van vóór 1.28.0 blijven bewaard', () => {
 
   it('zet een oude instelling één keer over en laat de oude staan voor een oudere versie', () => {
     localStorage.setItem('installatie-geteld', '1')
+    localStorage.setItem('installatievraag-later', '1797000000000')
     zetSleutelsOver()
     expect(localStorage.getItem('woonwerk-installatie-geteld')).toBe('1')
+    expect(localStorage.getItem('woonwerk-installatievraag-later')).toBe('1797000000000')
     expect(localStorage.getItem('installatie-geteld')).toBe('1')
   })
 

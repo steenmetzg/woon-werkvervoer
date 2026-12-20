@@ -19,4 +19,5 @@ export const RELEASE_TEKSTEN: Record<string, string> = {
   '1.27.1': 'De automatische backup maakt in Google Drive niet meer een tweede map WoonWerk backups aan.',
   '1.28.0': '',
   '1.28.1': '',
+  '1.28.2': '',
 }

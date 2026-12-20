@@ -1,7 +1,6 @@
 import { ENABLED_KEY, STORAGE_KEY } from './storage'
 import { DECLARED_KEY } from './declared'
 import { HOURS_ENABLED_KEY, HOURS_KEY, RUBRIEKEN_KEY } from './hours'
-import { INSTALL_LATER_KEY } from './installPrompt'
 import { TRIPS_KEY } from './trips'
 
 /** De versie van de app die het laatst is geopend (F41). */
@@ -23,7 +22,8 @@ const BESTAANDE_GEGEVENS = [
   RUBRIEKEN_KEY,
   HOURS_ENABLED_KEY,
   TRIPS_KEY,
-  INSTALL_LATER_KEY,
+  'installatievraag-later',
+  'woonwerk-installatievraag-later',
   'spraak-aan',
 ]
 

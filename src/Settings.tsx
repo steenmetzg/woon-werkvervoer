@@ -4,7 +4,7 @@ import { laatsteTekst, type AutoBackup, type AutoSoort } from './autoBackup'
 import { BEWAAR, driveMap } from './drive'
 import { backupFileName, createBackup, parseBackup } from './backup'
 import Amount from './Amount'
-import { ConfirmDialog, SpraakInstelling } from 'pwa-basis'
+import { ConfirmDialog, isGeinstalleerd, SpraakInstelling, vergeetLater, vraagWeerVanaf } from 'pwa-basis'
 import {
   canChooseFolder,
   canPickFileInFolder,
@@ -32,7 +32,7 @@ import {
   type Hours,
   type Rubriek,
 } from './hours'
-import { askAgainFrom, forgetLater, isInstalledApp } from './installPrompt'
+import { voorvoegsel } from './storageKey'
 import { MODE_INFO } from './modeInfo'
 import { speechSupported } from './speech'
 import { MODES, type Mode, type Registrations } from './storage'
@@ -190,7 +190,7 @@ export default function Settings({
   const fileInput = useRef<HTMLInputElement>(null)
   const [autoMessage, setAutoMessage] = useState<Message | null>(null)
   const [autoBezig, setAutoBezig] = useState(false)
-  const [askAgain, setAskAgain] = useState(() => (isInstalledApp() ? null : askAgainFrom(new Date())))
+  const [askAgain, setAskAgain] = useState(() => (isGeinstalleerd() ? null : vraagWeerVanaf(voorvoegsel(), new Date())))
   const [installMessage, setInstallMessage] = useState<string | null>(null)
 
   useEffect(() => {
@@ -369,7 +369,7 @@ export default function Settings({
     : 'Nog geen map gekozen. Backups gaan dan naar Downloads.'
 
   function handleShowInstallQuestion() {
-    forgetLater()
+    vergeetLater(voorvoegsel())
     setAskAgain(null)
     setInstallMessage('De vraag om de app op je telefoon te installeren staat onderaan in het startscherm als de app geïnstalleerd kan worden.')
   }

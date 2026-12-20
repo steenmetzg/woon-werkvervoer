@@ -94,7 +94,7 @@ export function iosInstallatieKey(): string {
 
 /**
  * Eén keer bij het openen van de app: telt de start, op een iPhone de eerste start vanaf het beginscherm ook als
- * installatie (pwa-basis). Een installatie op Android telt apart, zie installPrompt.ts.
+ * installatie (pwa-basis). Een installatie op Android telt pwa-basis bij Installeren in de installatievraag.
  */
 export function startMeten() {
   if (isTestversie()) return

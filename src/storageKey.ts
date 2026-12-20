@@ -17,6 +17,7 @@ export function voorvoegsel(): string {
  */
 const OUDE_NAMEN: Record<string, [string, string?]> = {
   'installatie-geteld': ['installatie-geteld'],
+  'installatievraag-later': ['installatievraag-later'],
 }
 
 /**
