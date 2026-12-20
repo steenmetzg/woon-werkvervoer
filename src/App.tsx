@@ -25,7 +25,7 @@ import { voorvoegsel } from './storageKey'
 import Info from './Info'
 import NewVersion from './NewVersion'
 import { useAutoBackup, type AutoMelding } from './autoBackup'
-import { markVersionSeen, versionToAnnounce } from './newVersion'
+import { markVersionSeen, teMeldenBijOpenen } from './newVersion'
 import { overviewTelling, tel } from './meten'
 import Overview from './Overview'
 import { dueReminders } from './reminders'
@@ -115,8 +115,7 @@ export default function App() {
   )
   const autoBackup = useAutoBackup(backupGegevens, useCallback((m: AutoMelding) => setAutoMelding(m), []))
   // Melding na het bijwerken van de app (F41). Bij de eerste keer openen is er niets te melden.
-  const [newVersion, setNewVersion] = useState(() => versionToAnnounce(__APP_VERSION__))
-  // Op een iPhone of iPad: de uitleg na "Hoe?" (F18).
+  const [newVersion, setNewVersion] = useState(() => teMeldenBijOpenen(__APP_VERSION__))
   // Spraakbediening (F29, F30).
   const [speechEnabled, setSpeechEnabled] = useState(loadSpeechEnabled)
   const [voiceMessage, setVoiceMessage] = useState<{
@@ -130,7 +129,7 @@ export default function App() {
   const showMic = speechEnabled && speechSupported()
 
   useEffect(() => {
-    if (newVersion === null) markVersionSeen(__APP_VERSION__)
+    if (newVersion.length === 0) markVersionSeen(__APP_VERSION__)
   }, [newVersion])
 
   useEffect(() => {
@@ -705,7 +704,7 @@ export default function App() {
 
       <div className="bottom">
         <InstallatieVraag app="WoonWerk" vraag={installatieVraag} />
-        {newVersion && <NewVersion version={newVersion} onClose={() => setNewVersion(null)} />}
+        {newVersion.length > 0 && <NewVersion meldingen={newVersion} onClose={() => setNewVersion([])} />}
         {autoMelding && (
           <section className={autoMelding.kind === 'error' ? 'voice error' : 'voice'} aria-label="Automatische backup">
             <p role="status">{autoMelding.text}</p>

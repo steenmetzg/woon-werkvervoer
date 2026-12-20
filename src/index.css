@@ -1013,3 +1013,10 @@ h1.wrap {
   border-top: none;
 }
 
+
+/* Kopje boven de tekst van elke release als je er meer dan één miste (F41). */
+.new-version-release {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
