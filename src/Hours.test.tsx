@@ -14,10 +14,6 @@ async function confirmRestore() {
 }
 
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 // "Vandaag" is in deze tests woensdag 21 oktober 2026.
 const TODAY = new Date(2026, 9, 21, 9, 0)

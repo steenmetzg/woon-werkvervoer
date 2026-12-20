@@ -1,45 +1,5 @@
-:root {
-  /* Lichtgrijze achtergrond met witte knoppen die met een smalle schaduw iets boven de pagina liggen. */
-  --bg: #f5f6f8;
-  --surface: #ffffff;
-  --shadow: 0 1px 1.5px rgba(16, 24, 40, 0.12);
-  --shadow-accent: 0 1px 3px rgba(29, 78, 216, 0.35);
-  --text: #1f2328;
-  --muted: #6b7280;
-  --line: #e5e7eb;
-  --accent: #1d4ed8;
-  --accent-soft: #eff4ff;
-
-  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-  font-size: 16px;
-  line-height: 1.4;
-  color: var(--text);
-  background: var(--bg);
-  -webkit-font-smoothing: antialiased;
-  -webkit-tap-highlight-color: transparent;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-  margin: 0;
-  background: var(--bg);
-}
-
-button {
-  font: inherit;
-  color: inherit;
-  background: none;
-  cursor: pointer;
-}
-
-.app {
-  max-width: 480px;
-  margin: 0 auto;
-  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
-}
+/* De basisstijl (kleuren, knoppen, bevestigingsvraag, installatievraag, meldingen) komt uit pwa-basis (basis.css,
+   geladen in main.tsx); hier staat alleen wat eigen is aan WoonWerk. */
 
 .app.week {
   /* De balk onderaan staat altijd onderaan het scherm, ook als de week minder hoog is. */
@@ -189,42 +149,6 @@ h1 {
   color: var(--accent);
 }
 
-.modes {
-  display: grid;
-  /* Zoveel even brede kolommen als er knoppen aan staan. */
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 6px;
-}
-
-.mode {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  min-height: 46px;
-  padding: 4px 2px;
-  border: 1px solid transparent;
-  border-radius: 14px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  font-size: 0.75rem;
-  transition: background-color 120ms ease, box-shadow 120ms ease, color 120ms ease;
-}
-
-.mode.selected {
-  background: linear-gradient(180deg, #2f5fe0, var(--accent));
-  box-shadow: var(--shadow-accent);
-  color: #ffffff;
-}
-
-/* Thuis in de instellingen: staat altijd aan en is niet te wijzigen. */
-.mode:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
 @media (hover: hover) {
   .mode:not(.selected):hover,
   .icon-button:hover,
@@ -232,11 +156,6 @@ h1 {
   .wide-button:hover {
     box-shadow: 0 1px 3px rgba(16, 24, 40, 0.18);
   }
-}
-
-button:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
 }
 
 .back-button {
@@ -272,31 +191,6 @@ h2 {
   margin: 0 0 8px;
   font-size: 1rem;
   font-weight: 600;
-}
-
-.muted {
-  margin: 0 0 12px;
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-
-.backup-buttons {
-  display: grid;
-  gap: 8px;
-}
-
-.wide-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  min-height: 48px;
-  padding: 0 16px;
-  border: 1px solid transparent;
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
 }
 
 .message {
@@ -429,41 +323,6 @@ h1.wrap {
   color: var(--accent);
 }
 
-/* Vraag om de app te installeren, net boven de knoppen naar de overzichten. */
-.install {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 8px 8px 12px;
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.install p {
-  flex: 1;
-  margin: 0;
-  font-size: 0.875rem;
-  line-height: 1.25;
-}
-
-.install button {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 12px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  white-space: nowrap;
-}
-
-.install .install-now {
-  background: var(--accent);
-  box-shadow: var(--shadow-accent);
-  color: #ffffff;
-}
-
 /* Herinnering om te declareren, boven de knoppen naar de overzichten. Tikken opent het overzicht.
    Een dikke blauwe streep links en een blauwe titel laten hem opvallen. */
 .reminder {
@@ -526,7 +385,6 @@ h1.wrap {
   margin: 0;
 }
 
-
 .new-version .new-version-close {
   flex-shrink: 0;
   width: 32px;
@@ -557,7 +415,6 @@ h1.wrap {
   line-height: 1.45;
 }
 
-
 /* Versienummer onderaan de instellingen. */
 .version {
   margin: 8px 0 0;
@@ -584,45 +441,6 @@ h1.wrap {
   color: #ffffff;
 }
 
-/* Melding van de spraakbediening, net boven de balk onderaan. */
-.voice {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 6px 4px 6px 12px;
-  border-left: 5px solid var(--accent);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.15);
-  font-size: 0.875rem;
-  line-height: 1.3;
-  min-height: 56px;
-}
-
-.voice.error {
-  border-left-color: #b42318;
-}
-
-.voice p {
-  flex: 1;
-  margin: 0;
-}
-
-.voice strong {
-  color: var(--accent);
-}
-
-.voice button {
-  flex-shrink: 0;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-  white-space: nowrap;
-}
-
 /* "Ongedaan maken" als klein icoon (pijl terug), zodat de tekst van de melding de meeste ruimte heeft. */
 .voice .voice-undo {
   min-height: 36px;
@@ -647,21 +465,6 @@ h1.wrap {
   font-weight: 600;
   line-height: 1;
   font-variant-numeric: tabular-nums;
-}
-
-.voice .voice-close {
-  width: 36px;
-  min-height: 36px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  box-shadow: none;
-  color: var(--muted);
-}
-
-/* Eén knop in de instellingen (Spraak) even breed als één van de vijf vervoervormen. */
-.modes.single {
-  grid-auto-columns: calc((100% - 24px) / 5);
 }
 
 /* ---- Urenregistratie (F32 t/m F35) ---- */
@@ -987,7 +790,6 @@ h1.wrap {
   color: var(--accent);
 }
 
-
 .hours-group ul {
   list-style: none;
   margin: 0;
@@ -1024,50 +826,6 @@ h1.wrap {
 
 .hour-group-total .amount-sum {
   color: var(--accent);
-}
-
-/* Eigen bevestigingsvraag, opgemaakt als de andere meldingen: wit met een blauwe streep links. */
-.confirm {
-  display: grid;
-  gap: 4px;
-  margin-top: 12px;
-  padding: 10px 12px 10px 12px;
-  border-left: 5px solid var(--accent);
-  border-radius: 12px;
-  background: var(--surface);
-  box-shadow: 0 1px 3px rgba(16, 24, 40, 0.15);
-  font-size: 0.875rem;
-  line-height: 1.35;
-}
-
-.confirm strong {
-  color: var(--accent);
-}
-
-.confirm p {
-  margin: 0;
-}
-
-.confirm-buttons {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 6px;
-}
-
-.confirm-buttons button {
-  min-height: 40px;
-  padding: 0 14px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.confirm-buttons .confirm-yes {
-  background: var(--accent);
-  box-shadow: var(--shadow-accent);
-  color: #ffffff;
 }
 
 /* ---- Ritomschrijving (F37, F38) ---- */
@@ -1240,16 +998,6 @@ h1.wrap {
   font-size: 0.8125rem;
 }
 
-/* Uitleg op een iPhone of iPad (F18): het Deel-icoon staat in de tekst. */
-.install p svg {
-  vertical-align: -3px;
-}
-
-/* Het onderdeel Backup met de kopjes Automatische backup, Backupmap en Zelf een backup maken (F42), zoals in Lijstjes. */
-.auto-uitleg {
-  margin: 12px 0 0;
-}
-
 .backup-kop {
   margin: 20px 0 8px;
   padding-top: 16px;
@@ -1259,15 +1007,18 @@ h1.wrap {
   color: var(--muted);
 }
 
+/* Het eerste kopje direct onder Backup (het onderdeel komt uit pwa-basis, in een eigen <div class="backup">). */
+.backup-onderdeel h2 + .backup > .backup-kop:first-child,
 .backup-onderdeel h2 + .backup-kop {
   margin-top: 4px;
   padding-top: 0;
   border-top: none;
 }
 
-/* Een melding in de instellingen: wit met de blauwe streep links, zoals de meldingen op het weekscherm. */
-.setting-melding {
-  margin-top: 12px;
-  min-height: 0;
-  overflow-wrap: anywhere;
+
+/* Kopje boven de tekst van elke release als je er meer dan één miste (F41). */
+.new-version-release {
+  margin: 6px 0 0;
+  font-size: 0.875rem;
+  font-weight: 600;
 }

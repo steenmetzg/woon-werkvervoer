@@ -24,10 +24,6 @@ afterEach(() => {
 })
 
 // De backupmap leeft in de tests niet in IndexedDB.
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 function column(month: string) {
   return within(screen.getByRole('region', { name: month }))

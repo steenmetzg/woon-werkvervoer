@@ -4,10 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
 import { ENABLED_KEY, STORAGE_KEY } from './storage'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 // "Vandaag" is in alle tests dinsdag 20 oktober 2026.
 beforeEach(() => {
