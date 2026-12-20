@@ -2,12 +2,8 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { INSTALL_LATER_KEY } from './installPrompt'
+const INSTALL_LATER_KEY = 'woonwerk-installatievraag-later'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 // "Vandaag" is in alle tests dinsdag 20 oktober 2026.
 beforeEach(() => {

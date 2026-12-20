@@ -5,10 +5,6 @@ import App from './App'
 import { DECLARED_KEY } from './declared'
 import { dueReminders, reminderFrom } from './reminders'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 // "Vandaag" is in deze tests woensdag 21 oktober 2026.
 beforeEach(() => {

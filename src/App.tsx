@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type TouchEvent } from 'react'
-import { Check, ChevronLeft, ChevronRight, Clock, Info as InfoIcon, Mic, PenLine, Settings as SettingsIcon, Share, Undo2, X } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clock, Info as InfoIcon, Mic, PenLine, Settings as SettingsIcon, Undo2, X } from 'lucide-react'
 import { dateKey, longLabel, mondayOf, shortLabel, addDays, weekLabel, workdays } from './dates'
 import BadgeIcon from './BadgeIcon'
 import DayHours from './DayHours'
@@ -20,11 +20,12 @@ import {
 } from './hours'
 import HoursOverview from './HoursOverview'
 import { isDeclaredMode, loadDeclared, saveDeclared, type Declared } from './declared'
-import { useInstallPrompt } from './installPrompt'
+import { type AutoMelding, InstallatieVraag, useAutoBackup, useInstallatieVraag } from 'pwa-basis'
+import { voorvoegsel } from './storageKey'
 import Info from './Info'
 import NewVersion from './NewVersion'
-import { useAutoBackup, type AutoMelding } from './autoBackup'
-import { markVersionSeen, versionToAnnounce } from './newVersion'
+import { backupConfig } from './backup'
+import { markVersionSeen, teMeldenBijOpenen } from './newVersion'
 import { overviewTelling, tel } from './meten'
 import Overview from './Overview'
 import { dueReminders } from './reminders'
@@ -105,18 +106,16 @@ export default function App() {
   // Ritomschrijving per dag (F37) en de dag waarvan het invulvenster open staat.
   const [trips, setTrips] = useState<Trips>(loadTrips)
   const [editingTrip, setEditingTrip] = useState<string | null>(null)
-  const installPrompt = useInstallPrompt()
+  const installatieVraag = useInstallatieVraag(voorvoegsel())
   // Automatische backup (F42), met een melding op het weekscherm als dat nodig is.
   const [autoMelding, setAutoMelding] = useState<AutoMelding | null>(null)
   const backupGegevens = useMemo(
     () => ({ registrations, declared, hours, rubrieken, trips }),
     [registrations, declared, hours, rubrieken, trips],
   )
-  const autoBackup = useAutoBackup(backupGegevens, useCallback((m: AutoMelding) => setAutoMelding(m), []))
+  const autoBackup = useAutoBackup(backupConfig(backupGegevens), useCallback((m: AutoMelding) => setAutoMelding(m), []))
   // Melding na het bijwerken van de app (F41). Bij de eerste keer openen is er niets te melden.
-  const [newVersion, setNewVersion] = useState(() => versionToAnnounce(__APP_VERSION__))
-  // Op een iPhone of iPad: de uitleg na "Hoe?" (F18).
-  const [installHow, setInstallHow] = useState(false)
+  const [newVersion, setNewVersion] = useState(() => teMeldenBijOpenen(__APP_VERSION__))
   // Spraakbediening (F29, F30).
   const [speechEnabled, setSpeechEnabled] = useState(loadSpeechEnabled)
   const [voiceMessage, setVoiceMessage] = useState<{
@@ -130,7 +129,7 @@ export default function App() {
   const showMic = speechEnabled && speechSupported()
 
   useEffect(() => {
-    if (newVersion === null) markVersionSeen(__APP_VERSION__)
+    if (newVersion.length === 0) markVersionSeen(__APP_VERSION__)
   }, [newVersion])
 
   useEffect(() => {
@@ -704,44 +703,8 @@ export default function App() {
       </div>
 
       <div className="bottom">
-        {installPrompt.show && !installPrompt.ios && (
-          <section className="install" aria-label="App installeren">
-            <p>WoonWerk als app installeren?</p>
-            <button type="button" onClick={installPrompt.notNow}>
-              Niet nu
-            </button>
-            <button type="button" className="install-now" onClick={installPrompt.install}>
-              Installeren
-            </button>
-          </section>
-        )}
-        {installPrompt.show && installPrompt.ios && (
-          // Een iPhone of iPad kan het installeren niet zelf vragen: de app legt uit hoe het moet (F18).
-          <section className="install" aria-label="App installeren">
-            {installHow ? (
-              <>
-                <p>
-                  Tik op de Deel-knop <Share size={16} strokeWidth={2} aria-label="(vierkantje met pijl omhoog)" />{' '}
-                  (in Safari soms eerst op ⋯) en kies <strong>Zet op beginscherm</strong>.
-                </p>
-                <button type="button" className="install-now" onClick={installPrompt.notNow}>
-                  Oké
-                </button>
-              </>
-            ) : (
-              <>
-                <p>WoonWerk als app installeren?</p>
-                <button type="button" onClick={installPrompt.notNow}>
-                  Niet nu
-                </button>
-                <button type="button" className="install-now" onClick={() => setInstallHow(true)}>
-                  Hoe?
-                </button>
-              </>
-            )}
-          </section>
-        )}
-        {newVersion && <NewVersion version={newVersion} onClose={() => setNewVersion(null)} />}
+        <InstallatieVraag app="WoonWerk" vraag={installatieVraag} />
+        {newVersion.length > 0 && <NewVersion meldingen={newVersion} onClose={() => setNewVersion([])} />}
         {autoMelding && (
           <section className={autoMelding.kind === 'error' ? 'voice error' : 'voice'} aria-label="Automatische backup">
             <p role="status">{autoMelding.text}</p>

@@ -2,7 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { IOS_INSTALLATIE_KEY, countUrl, setMetenVoorTest, startMeten, tel } from './meten'
+import { countUrl, iosInstallatieKey, setMetenVoorTest, startMeten, tel } from './meten'
 
 const ECHT = { hostname: 'steenmetzg.github.io', pathname: '/woon-werkvervoer/' }
 
@@ -83,7 +83,7 @@ describe('AC68 (F39): tellen bij starten en bij elk overzicht', () => {
   })
 
   it('telt op een iPhone de eerste start vanaf het beginscherm ook als installatie, maar maar één keer', () => {
-    localStorage.removeItem(IOS_INSTALLATIE_KEY)
+    localStorage.removeItem(iosInstallatieKey())
     const send = vi.fn()
     setMetenVoorTest(ECHT, send)
     vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue('Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)')
@@ -96,7 +96,7 @@ describe('AC68 (F39): tellen bij starten en bij elk overzicht', () => {
   })
 
   it('telt op Android de start vanaf het beginscherm niet als installatie', () => {
-    localStorage.removeItem(IOS_INSTALLATIE_KEY)
+    localStorage.removeItem(iosInstallatieKey())
     const send = vi.fn()
     setMetenVoorTest(ECHT, send)
     vi.stubGlobal('matchMedia', (q: string) => ({ matches: q === '(display-mode: standalone)' }))
@@ -128,6 +128,7 @@ describe('AC70 (F39): de testversie en de tests tellen niet', () => {
     const send = vi.fn()
     setMetenVoorTest({ hostname: 'steenmetzg.github.io', pathname: '/woon-werkvervoer/test/' }, send)
     tel('start-browser')
+    startMeten()
     expect(send).not.toHaveBeenCalled()
   })
 

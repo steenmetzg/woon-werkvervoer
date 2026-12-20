@@ -6,10 +6,6 @@ import { createBackup, parseBackup } from './backup'
 import { STORAGE_KEY } from './storage'
 import { TRIPS_KEY } from './trips'
 
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => null,
-  storeFolder: async () => {},
-}))
 
 // "Vandaag" is in alle tests dinsdag 20 oktober 2026.
 beforeEach(() => {

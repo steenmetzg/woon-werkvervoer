@@ -2,6 +2,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
+import { zetMap } from './test/indexedDb'
 import { STORAGE_KEY } from './storage'
 
 /** Bevestigt de vraag "Backup inlezen?" met de knop Inlezen. */
@@ -10,14 +11,6 @@ async function confirmRestore() {
 }
 
 
-// Een opgeslagen backupmap leeft in de tests in het geheugen in plaats van IndexedDB.
-const folderMemory = vi.hoisted(() => ({ handle: null as unknown }))
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => folderMemory.handle,
-  storeFolder: async (handle: unknown) => {
-    folderMemory.handle = handle
-  },
-}))
 
 /** Een nagebootste map op de telefoon die bijhoudt welke bestanden erin worden geschreven. */
 function fakeFolder(name: string) {
@@ -45,7 +38,6 @@ const win = window as unknown as { showDirectoryPicker?: unknown }
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] })
   vi.setSystemTime(new Date(2026, 9, 20, 9, 0))
-  folderMemory.handle = null
 })
 
 afterEach(() => {
@@ -82,7 +74,7 @@ describe('AC40: versienummer onderaan de instellingen', () => {
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)
-    const version = screen.getByText('Versie: 1.27.1')
+    const version = screen.getByText('Versie: 1.28.4')
     expect(version).toHaveClass('version')
     expect(version.closest('main')?.lastElementChild).toBe(version)
   })
@@ -110,8 +102,8 @@ describe('AC14: backupmap kiezen', () => {
     expect(screen.getByTestId('backupmap')).toHaveTextContent('Nog geen map gekozen')
     await user.click(screen.getByRole('button', { name: 'Map kiezen' }))
     expect(screen.getByTestId('backupmap')).toHaveTextContent('Map: Woon-werkvervoer')
-    // Een eigen id, zodat de kiezer niet de laatst gebruikte map van Lijstjes (zelfde adres) opent.
-    expect(win.showDirectoryPicker).toHaveBeenCalledWith({ id: 'woonwerk-backupmap', mode: 'readwrite' })
+    // Het id van de kiezer komt uit pwa-basis (voor alle apps hetzelfde).
+    expect(win.showDirectoryPicker).toHaveBeenCalledWith({ id: 'backupmap', mode: 'readwrite' })
     unmount()
 
     render(<App />)
@@ -123,7 +115,7 @@ describe('AC14: backupmap kiezen', () => {
 describe('AC15: backup maken', () => {
   it('schrijft een backup met alle ingevulde dagen in de gekozen map', async () => {
     const folder = fakeFolder('Woon-werkvervoer')
-    folderMemory.handle = folder.handle
+    zetMap(folder.handle)
     win.showDirectoryPicker = vi.fn()
     const user = userEvent.setup()
     render(<App />)

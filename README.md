@@ -42,12 +42,12 @@ Je keuzes worden alleen op die telefoon bewaard. Maak daarom af en toe een backu
 - `src/Settings.tsx`: het scherm Instellingen en backup
 - `src/Overview.tsx`: de overzichten thuiswerkvergoeding, kilometervergoeding en vrije dagen
 - `src/BadgeIcon.tsx`: het icoon met euroteken of vinkje op de knoppen naar de overzichten
-- `src/installPrompt.ts`: de vraag om de app te installeren (alleen als hij nog niet geïnstalleerd is), en die vraag weer tonen na "Niet nu"
-- `src/backup.ts`: het backupbestand maken en controleren
-- `src/files.ts` en `src/folderStore.ts`: de backupmap kiezen, onthouden en bestanden schrijven
+- `src/backup.ts`: het backupbestand maken en controleren, en wat pwa-basis voor de backup nodig heeft
+- `src/storageKey.ts`: de opslagnamen van pwa-basis (`woonwerk-…`) en het eenmalig overzetten van de oude namen
 - `src/dates.ts`: rekenen met datums (maandag van de week, Nederlandse namen)
 - `src/storage.ts`: bewaren en ophalen van keuzes in de browser
-- `src/index.css`: de vormgeving
+- `src/index.css`: de eigen vormgeving (de basisstijl komt uit pwa-basis)
+- **pwa-basis** (`github:steenmetzg/pwa-basis`, een vaste versie in `package.json`): de gedeelde code van Lijstjes, WoonWerk en Timer: bevestigingsvraag, installatievraag, melding nieuwe versie, spraak, backup en automatische backup, tellen met GoatCounter en de basisstijl
 - `src/*.test.tsx`: de tests, één groep per acceptatiecriterium
 - `public/`: app-icoon en manifest voor het installeren
 - `vite.config.ts`: bouwinstellingen, inclusief de service worker voor offline gebruik

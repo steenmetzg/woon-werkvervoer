@@ -4,17 +4,11 @@ import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from './App'
-import { autoKey, backupNodig, laatsteTekst, loadAuto, vingerafdruk } from './autoBackup'
-import { DRIVE_TOKEN_KEY } from './drive'
+import { zetMap } from './test/indexedDb'
+import { backupNodig, laatsteTekst, loadAuto as loadAutoBasis, vingerafdruk as vingerafdrukBasis } from 'pwa-basis'
+import { backupConfig, type BackupGegevens } from './backup'
 import { STORAGE_KEY } from './storage'
 
-const folderMemory = vi.hoisted(() => ({ handle: null as unknown }))
-vi.mock('./folderStore', () => ({
-  loadStoredFolder: async () => folderMemory.handle,
-  storeFolder: async (handle: unknown) => {
-    folderMemory.handle = handle
-  },
-}))
 
 function fakeFolder(name: string, permission = 'granted') {
   const files: Record<string, string> = {}
@@ -106,6 +100,14 @@ function fakeDrive(bestaand: string[] = [], mappen: string[] = []) {
   return { files, folders, calls, fetchMock, tijdens }
 }
 
+// De sleutels die pwa-basis gebruikt (vanaf 1.28.4; daarvoor zonder woonwerk-, één keer overgezet).
+const autoKey = () => (window.location.pathname.includes('/test/') ? 'woonwerk-test-autobackup' : 'woonwerk-autobackup')
+const DRIVE_TOKEN_KEY = 'woonwerk-drive-token'
+const LEEG: BackupGegevens = { registrations: {}, declared: {}, hours: {}, rubrieken: [], trips: {} }
+const loadAuto = () => loadAutoBasis(backupConfig(LEEG))
+/** De vingerafdruk van de gegevens, zoals de automatische backup hem onthoudt. */
+const vingerafdruk = (g: BackupGegevens) => vingerafdrukBasis(backupConfig(g).maak(new Date(0)))
+
 const GEGEVENS = { 'vervoer-registraties': { '2026-12-07': ['fiets'] } }
 
 /** De vingerafdruk van wat nu in de opslag staat, zoals de app hem berekent. */
@@ -133,7 +135,6 @@ beforeEach(() => {
   // Woensdag 9 december 2026, 08:30.
   vi.setSystemTime(new Date(2026, 11, 9, 8, 30))
   vi.stubEnv('VITE_GOOGLE_CLIENT_ID', 'test-client-id')
-  folderMemory.handle = null
   gis.geef = true
   gis.vragen = []
   gis.ingetrokken = []
@@ -237,7 +238,7 @@ describe('AC79: automatische backup naar Google Drive', () => {
     render(<App />)
     await user.click(document.body)
     const melding = await screen.findByRole('region', { name: 'Automatische backup' })
-    expect(melding).toHaveTextContent('De automatische backup in Google Drive is niet gelukt.')
+    expect(melding).toHaveTextContent('De dagelijkse backup in Google Drive is niet gelukt.')
     await user.click(document.body)
     expect(gis.vragen).toHaveLength(1)
     await user.click(within(melding).getByRole('button', { name: 'Melding sluiten' }))
@@ -326,7 +327,7 @@ describe('AC79: Nu backup maken met Google Drive', () => {
 describe('AC80: automatische backup op de telefoon', () => {
   it('met een backupmap zet hij de backup bij het openen stil in de map', async () => {
     const folder = fakeFolder('Backups')
-    folderMemory.handle = folder.handle
+    zetMap(folder.handle)
     zetAuto({ soort: 'telefoon' })
     render(<App />)
     await waitFor(() => expect(Object.keys(folder.files)).toEqual(['2026-12-09-woonwerk.json']))
@@ -335,7 +336,7 @@ describe('AC80: automatische backup op de telefoon', () => {
   })
 
   it('zonder toestemming gaat hij pas bij de eerste tik naar Downloads, met een melding', async () => {
-    folderMemory.handle = fakeFolder('Backups', 'prompt').handle
+    zetMap(fakeFolder('Backups', 'prompt').handle)
     const createObjectURL = vi.fn(() => 'blob:backup')
     vi.stubGlobal('URL', Object.assign(URL, { createObjectURL, revokeObjectURL: vi.fn() }))
     zetAuto({ soort: 'telefoon' })
@@ -347,13 +348,13 @@ describe('AC80: automatische backup op de telefoon', () => {
     await user.click(document.body)
 
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledOnce())
-    expect(await screen.findByText('De automatische backup staat als 2026-12-09-woonwerk.json in Downloads.')).toBeVisible()
+    expect(await screen.findByText('De dagelijkse backup staat als 2026-12-09-woonwerk.json in Downloads.')).toBeVisible()
     expect(loadAuto().waar).toBe('Downloads')
   })
 
   it('aanzetten maakt meteen een backup en toont waar die staat', async () => {
     const folder = fakeFolder('Backups')
-    folderMemory.handle = folder.handle
+    zetMap(folder.handle)
     // Deze browser kan een map onthouden.
     vi.stubGlobal('showDirectoryPicker', vi.fn())
     const user = userEvent.setup()
@@ -421,22 +422,22 @@ describe('AC82: zonder automatische backup gebeurt er niets', () => {
     expect(gis.vragen).toEqual([])
   })
 
-  it('zonder Client-ID zegt Google Drive dat het nog niet is ingesteld', async () => {
+  it('zonder Client-ID is er geen knop Google Drive, alleen Uit en Telefoon (pwa-basis)', async () => {
     vi.stubEnv('VITE_GOOGLE_CLIENT_ID', '')
     fakeDrive()
     const user = userEvent.setup()
     render(<App />)
     await openSettings(user)
-    await user.click(screen.getByRole('button', { name: 'Google Drive' }))
-    expect(await screen.findByText('Google Drive is in deze versie nog niet ingesteld.')).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Google Drive' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Uit' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Telefoon' })).toBeInTheDocument()
     expect(gis.vragen).toEqual([])
   })
 
   it('de testversie onthoudt zijn eigen keuze', () => {
-    expect(autoKey()).toBe('autobackup')
+    expect(backupConfig(LEEG).voorvoegsel).toBe('woonwerk-')
     window.history.pushState({}, '', '/woon-werkvervoer/test/')
-    expect(autoKey()).toBe('autobackup-test')
+    expect(backupConfig(LEEG).voorvoegsel).toBe('woonwerk-test-')
     window.history.pushState({}, '', '/')
   })
 })
