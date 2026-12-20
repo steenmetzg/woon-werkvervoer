@@ -1,7 +1,7 @@
 {
   "name": "woon-werkvervoer",
   "private": true,
-  "version": "1.27.1",
+  "version": "1.28.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "lucide-react": "^1.60.0",
+    "pwa-basis": "github:steenmetzg/pwa-basis#v1.0.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

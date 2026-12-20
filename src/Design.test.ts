@@ -1,10 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import html from '../index.html?raw'
+import main from './main.tsx?raw'
 
-const css = readFileSync('src/index.css', 'utf8')
+// De basisstijl komt uit pwa-basis en wordt vóór index.css geladen (main.tsx); samen zijn ze de stijl van de app.
+const css = readFileSync('node_modules/pwa-basis/src/basis.css', 'utf8') + readFileSync('src/index.css', 'utf8')
 
-/** De regels van één CSS-selector, precies zoals ze in index.css staan. */
+/** De regels van één CSS-selector, precies zoals ze in basis.css of index.css staan. */
 function rule(selector: string): string {
   const start = `\n${css}`.indexOf(`\n${selector} {`)
   expect(start).toBeGreaterThan(-1)
@@ -38,5 +40,13 @@ describe('AC45: vloeiende weekwissel', () => {
     const block = css.slice(start, css.indexOf('\n}\n', start))
     expect(block).toContain('.week-track.sliding')
     expect(block).toContain('transition: none;')
+  })
+})
+
+describe('pwa-basis', () => {
+  it('laadt eerst de basisstijl uit pwa-basis en daarna de eigen stijl van WoonWerk', () => {
+    const basis = main.indexOf("import 'pwa-basis/basis.css'")
+    expect(basis).toBeGreaterThan(-1)
+    expect(main.indexOf("import './index.css'")).toBeGreaterThan(basis)
   })
 })

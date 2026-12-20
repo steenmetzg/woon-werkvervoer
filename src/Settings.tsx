@@ -4,7 +4,7 @@ import { laatsteTekst, type AutoBackup, type AutoSoort } from './autoBackup'
 import { BEWAAR, driveMap } from './drive'
 import { backupFileName, createBackup, parseBackup } from './backup'
 import Amount from './Amount'
-import ConfirmDialog from './ConfirmDialog'
+import { ConfirmDialog } from 'pwa-basis'
 import {
   canChooseFolder,
   canPickFileInFolder,

@@ -17,4 +17,5 @@ export const RELEASE_TEKSTEN: Record<string, string> = {
   '1.27.0':
     'Nieuw: automatische backup. Kies in de instellingen Google Drive of Telefoon, dan maakt WoonWerk elke dag vanzelf een backup als er iets is veranderd.',
   '1.27.1': 'De automatische backup maakt in Google Drive niet meer een tweede map WoonWerk backups aan.',
+  '1.28.0': '',
 }
