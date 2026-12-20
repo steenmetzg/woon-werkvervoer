@@ -1007,6 +1007,8 @@ h1.wrap {
   color: var(--muted);
 }
 
+/* Het eerste kopje direct onder Backup (het onderdeel komt uit pwa-basis, in een eigen <div class="backup">). */
+.backup-onderdeel h2 + .backup > .backup-kop:first-child,
 .backup-onderdeel h2 + .backup-kop {
   margin-top: 4px;
   padding-top: 0;
